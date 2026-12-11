@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DATANEMESIS — Painel Over 0.5 HT (Live Google Sheets)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-card: #111827;
+      --bg-card-hover: #172033;
+      --bg-input: #1f2937;
+      --border: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.25);
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container { max-width: 1440px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+    .brand h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 span.badge {
+      font-size: 0.72rem;
+      background: var(--accent-glow);
+      color: #60a5fa;
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .brand p { color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px; }
+
+    .sync-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .status-pill.loading {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    .status-pill.error {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    button.btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.btn:hover { background: #2563eb; transform: translateY(-1px); }
+    button.btn:active { transform: translateY(0); }
+
+    /* Filters Bar */
+    .filters-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 6px; }
+    .filter-group label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+    }
+    .filter-group select, .filter-group input {
+      background: var(--bg-input);
+      border: 1px solid #334155;
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .filter-group select:focus, .filter-group input:focus { border-color: var(--accent); }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      transition: border-color 0.2s;
+    }
+    .kpi-card:hover { border-color: #334155; }
+    .kpi-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin: 6px 0 4px;
+      letter-spacing: -0.5px;
+    }
+    .kpi-sub { font-size: 0.8rem; color: var(--text-muted); }
+
+    .pos { color: var(--green) !important; }
+    .neg { color: var(--red) !important; }
+    .neu { color: var(--text-primary) !important; }
+
+    /* Subfaixas Pills */
+    .subfaixa-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    /* Sections & Tables */
+    .section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .section-header h2 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .section-header span {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      white-space: nowrap;
+    }
+    thead th {
+      text-align: left;
+      padding: 11px 14px;
+      background: #0f172a;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border);
+    }
+    thead th.num, tbody td.num, tfoot td.num { text-align: right; }
+    thead th.ctr, tbody td.ctr, tfoot td.ctr { text-align: center; }
+
+    tbody tr { border-bottom: 1px solid rgba(30, 41, 59, 0.7); transition: background 0.12s; }
+    tbody tr:hover { background: var(--bg-card-hover); }
+    tbody td { padding: 11px 14px; }
+    tfoot td {
+      padding: 12px 14px;
+      font-weight: 800;
+      background: #0f172a;
+      border-top: 2px solid #334155;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green); }
+    .pill-red { background: var(--red-bg); color: var(--red); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber); }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+    .chart-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .chart-box h3 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-primary);
+    }
+    .canvas-holder { position: relative; height: 290px; width: 100%; }
+
+    /* Matrix Table (Subfaixa x Mês) */
+    .matrix-cell { font-weight: 600; font-size: 0.82rem; }
+
+    /* Alert Banner */
+    .alert-box {
+      display: none;
+      background: var(--red-bg);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 0.86rem;
+    }
+    .alert-box.show { display: block; }
+
+    @media (max-width: 640px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      body { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <h1>DATANEMESIS • OVER 0.5 HT <span class="badge">Live Sync</span></h1>
+      <p>Análise Diária, Mensal e por Subfaixa de Odds (Coluna K ≥ 1 gol HT • Coluna V Odd HT)</p>
+    </div>
+    <div class="sync-controls">
+      <div id="syncStatus" class="status-pill loading">
+        <span class="dot"></span>
+        <span id="syncText">Conectando ao Google Sheets...</span>
+      </div>
+      <select id="autoRefreshSelect" style="background:#1f2937;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:8px 12px;font-size:0.82rem;">
+        <option value="0">Auto-atualizar: Manual</option>
+        <option value="30000" selected>Auto-atualizar: 30s</option>
+        <option value="60000">Auto-atualizar: 1 min</option>
+        <option value="300000">Auto-atualizar: 5 min</option>
+      </select>
+      <button class="btn" id="btnRefresh" onclick="fetchSheetData()">↻ Atualizar Agora</button>
+    </div>
+  </div>
+
+  <div id="errorAlert" class="alert-box"></div>
+
+  <!-- Global Filters -->
+  <div class="filters-bar">
+    <div class="filter-group">
+      <label>Stake Fixa por Entrada (R$)</label>
+      <input type="number" id="stakeInput" value="1000" min="1" step="50" />
+    </div>
+    <div class="filter-group">
+      <label>Filtro de Subfaixa de Odd</label>
+      <select id="subfaixaSelect">
+        <option value="ALL">Todas as Odds (1,01 a 2,50+)</option>
+        <option value="VALOR_121_150">Zona de Valor (1,21 a 1,50)</option>
+        <option value="1.01-1.20">1,01 a 1,20</option>
+        <option value="1.21-1.30">1,21 a 1,30</option>
+        <option value="1.31-1.40">1,31 a 1,40</option>
+        <option value="1.41-1.50">1,41 a 1,50</option>
+        <option value="1.51+">1,51 ou maior</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Mês / Ano (Coluna C)</label>
+      <select id="monthSelect">
+        <option value="ALL">Todos os Meses</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Competição / Liga (Coluna B)</label>
+      <select id="leagueSelect">
+        <option value="ALL">Todas as Ligas</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Regra de Green HT</label>
+      <select id="greenRuleSelect">
+        <option value="COL_K" selected>Coluna K (Total Gols HT ≥ 1)</option>
+        <option value="COL_O">Coluna O (Status GREEN)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Quick Subfaixa Pills -->
+  <div class="subfaixa-tabs" id="quickTabs">
+    <button class="tab-btn active" data-val="ALL">Todas as Odds</button>
+    <button class="tab-btn" data-val="VALOR_121_150">⭐ Zona de Valor (1,21–1,50)</button>
+    <button class="tab-btn" data-val="1.01-1.20">1,01 – 1,20</button>
+    <button class="tab-btn" data-val="1.21-1.30">1,21 – 1,30</button>
+    <button class="tab-btn" data-val="1.31-1.40">1,31 – 1,40</button>
+    <button class="tab-btn" data-val="1.41-1.50">1,41 – 1,50</button>
+    <button class="tab-btn" data-val="1.51+">1,51+</button>
+  </div>
+
+  <!-- KPI Summary Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total de Entradas</div>
+      <div class="kpi-value neu" id="kpiTotal">0</div>
+      <div class="kpi-sub" id="kpiGreensReds">0 Greens • 0 Reds</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Winrate Over 0.5 HT</div>
+      <div class="kpi-value neu" id="kpiWinrate">0,00%</div>
+      <div class="kpi-sub" id="kpiBreakeven">Odd Breakeven: 0,00 | Média: 0,00</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Lucro Líquido</div>
+      <div class="kpi-value neu" id="kpiProfit">R$ 0,00</div>
+      <div class="kpi-sub" id="kpiInvested">Volume investido: R$ 0,00</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">ROI sobre Volume</div>
+      <div class="kpi-value neu" id="kpiRoi">0,00%</div>
+      <div class="kpi-sub" id="kpiAvgDay">Média/Dia: R$ 0,00</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Maior Drawdown</div>
+      <div class="kpi-value neg" id="kpiDrawdown">R$ 0,00</div>
+      <div class="kpi-sub" id="kpiStreaks">Máx. Reds Seguidos: 0</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-box">
+      <h3>Evolução do Lucro Acumulado (R$)</h3>
+      <div class="canvas-holder">
+        <canvas id="equityChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-box">
+      <h3>Lucro Diário (R$) — Filtro Selecionado</h3>
+      <div class="canvas-holder">
+        <canvas id="dailyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table 1: Breakdown by Odd Sub-ranges -->
+  <div class="section">
+    <div class="section-header">
+      <h2>1. Desempenho por Subfaixa de Odds (Respeita Filtros de Mês e Liga)</h2>
+      <span>Clique em uma subfaixa para filtrar os gráficos e tabelas abaixo</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Subfaixa de Odd</th>
+            <th class="ctr">Jogos</th>
+            <th class="ctr">Greens</th>
+            <th class="ctr">Reds</th>
+            <th class="ctr">Winrate</th>
+            <th class="ctr">Odd Média</th>
+            <th class="ctr">Odd Breakeven</th>
+            <th class="num">Lucro Líquido (R$)</th>
+            <th class="num">ROI</th>
+            <th class="ctr">Máx. Reds Seg.</th>
+            <th class="num">Drawdown Máx.</th>
+          </tr>
+        </thead>
+        <tbody id="subfaixaTableBody"></tbody>
+        <tfoot id="subfaixaTableFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Table 2: Monthly Summary + Matrix by Subfaixa -->
+  <div class="section">
+    <div class="section-header">
+      <h2>2. Lucro Mensal — Geral e Aberto por Subfaixa de Odd</h2>
+      <span id="monthlySubtitle">Agrupado pela data da Coluna C (MM/DD/AAAA)</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mês / Ano</th>
+            <th class="ctr">Jogos</th>
+            <th class="ctr">Greens</th>
+            <th class="ctr">Reds</th>
+            <th class="ctr">Winrate</th>
+            <th class="num">1,01–1,20</th>
+            <th class="num">1,21–1,30</th>
+            <th class="num">1,31–1,40</th>
+            <th class="num">1,41–1,50</th>
+            <th class="num">1,51+</th>
+            <th class="num">Lucro Total (Filtro)</th>
+            <th class="num">ROI (Filtro)</th>
+          </tr>
+        </thead>
+        <tbody id="monthlyTableBody"></tbody>
+        <tfoot id="monthlyTableFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Table 3: Daily Summary -->
+  <div class="section">
+    <div class="section-header">
+      <h2>3. Lucro Diário Detalhado</h2>
+      <span id="dailySubtitle">Mostrando todos os dias com entradas na seleção atual</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th class="ctr">Jogos</th>
+            <th class="ctr">Greens</th>
+            <th class="ctr">Reds</th>
+            <th class="ctr">Winrate</th>
+            <th class="ctr">Odd Média</th>
+            <th class="num">Lucro do Dia (R$)</th>
+            <th class="num">ROI do Dia</th>
+            <th class="num">Acumulado (R$)</th>
+          </tr>
+        </thead>
+        <tbody id="dailyTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SHEET_ID = '1c91AIN8duPUsf3UC6Htupn3i25P-x-fRKe7_P8D8KME';
+  const GID = '109041993';
+  const MONTHS_PT = [
+    'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+    'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
+  ];
+
+  const SUBFAIXAS = [
+    { id: '1.01-1.20', label: '1,01 a 1,20', min: 1.01, max: 1.2099 },
+    { id: '1.21-1.30', label: '1,21 a 1,30', min: 1.21, max: 1.3099 },
+    { id: '1.31-1.40', label: '1,31 a 1,40', min: 1.31, max: 1.4099 },
+    { id: '1.41-1.50', label: '1,41 a 1,50', min: 1.41, max: 1.5099 },
+    { id: '1.51+',     label: '1,51 ou maior', min: 1.51, max: 999.0 }
+  ];
+
+  let rawMatches = [];
+  let equityChartInstance = null;
+  let dailyChartInstance = null;
+  let autoTimer = null;
+
+  // Formatters
+  const fmtBRL = (v) => {
+    const sign = v < -0.004 ? '-' : '';
+    const abs = Math.abs(v);
+    return sign + 'R$ ' + abs.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  const fmtPct = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+  const fmtOdd = (v) => v > 0 ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
+
+  // Parse Brazilian/US numbers safely
+  function parseNumber(val) {
+    if (val === null || val === undefined) return NaN;
+    if (typeof val === 'number') return val;
+    const cleaned = String(val).replace(/R\$|\s/g, '').replace(',', '.');
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? NaN : num;
+  }
+
+  // Parse Date strictly from Column C (MM/DD/YYYY or Google Visualization Date(YYYY,M,D))
+  function parseDateColC(cell) {
+    if (!cell) return null;
+    const raw = (cell.f || cell.v || '').toString().trim();
+
+    // Handle Google gviz Date(2026,10,20) -> month is 0-indexed in gviz!
+    const gvizMatch = String(cell.v || '').match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})/);
+    if (gvizMatch) {
+      const year = parseInt(gvizMatch[1], 10);
+      const monthIdx = parseInt(gvizMatch[2], 10); // 0-11
+      const day = parseInt(gvizMatch[3], 10);
+      return buildDateObj(year, monthIdx + 1, day);
+    }
+
+    // Handle MM/DD/YYYY string (e.g., 11/20/2026)
+    const slashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (slashMatch) {
+      const month = parseInt(slashMatch[1], 10);
+      const day = parseInt(slashMatch[2], 10);
+      const year = parseInt(slashMatch[3], 10);
+      return buildDateObj(year, month, day);
+    }
+
+    // Fallback ISO YYYY-MM-DD
+    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) {
+      return buildDateObj(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10), parseInt(isoMatch[3], 10));
+    }
+    return null;
+  }
+
+  function buildDateObj(year, month, day) {
+    const mm = String(month).padStart(2, '0');
+    const dd = String(day).padStart(2, '0');
+    return {
+      isoDate: `${year}-${mm}-${dd}`,
+      brDate: `${dd}/${mm}/${year}`,
+      monthKey: `${year}-${mm}`,
+      monthLabel: `${MONTHS_PT[month - 1]} ${year}`
+    };
+  }
+
+  function getSubfaixaId(odd) {
+    for (const sf of SUBFAIXAS) {
+      if (odd >= sf.min && odd <= sf.max) return sf.id;
+    }
+    return '1.51+';
+  }
+
+  // Fetch directly from Google Sheets gviz/tq JSON endpoint (updates live whenever sheet changes)
+  function fetchSheetData() {
+    const statusEl = document.getElementById('syncStatus');
+    const textEl = document.getElementById('syncText');
+    const alertEl = document.getElementById('errorAlert');
+
+    statusEl.className = 'status-pill loading';
+    textEl.textContent = 'Sincronizando planilha...';
+    alertEl.classList.remove('show');
+
+    // Remove old JSONP script if any
+    const oldScript = document.getElementById('gviz-script');
+    if (oldScript) oldScript.remove();
+
+    window.google = window.google || {};
+    window.google.visualization = window.google.visualization || {};
+    window.google.visualization.Query = window.google.visualization.Query || {};
+    window.google.visualization.Query.setResponse = function(response) {
+      try {
+        if (!response || response.status === 'error') {
+          throw new Error('Não foi possível ler a planilha. Verifique se o compartilhamento está como "Qualquer pessoa com o link".');
+        }
+        processGvizTable(response.table);
+        const now = new Date().toLocaleTimeString('pt-BR');
+        statusEl.className = 'status-pill';
+        textEl.textContent = `Sincronizado às ${now} (${rawMatches.length} jogos)`;
+      } catch (err) {
+        statusEl.className = 'status-pill error';
+        textEl.textContent = 'Erro na sincronização';
+        alertEl.textContent = err.message;
+        alertEl.classList.add('show');
+      }
+    };
+
+    const script = document.createElement('script');
+    script.id = 'gviz-script';
+    // Cache-busting timestamp ensures fresh data every time
+    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json&_=${Date.now()}`;
+    script.onerror = function() {
+      statusEl.className = 'status-pill error';
+      textEl.textContent = 'Falha de conexão';
+      alertEl.textContent = 'Erro de rede ao acessar o Google Sheets. Verifique sua conexão ou se a planilha está pública para leitura.';
+      alertEl.classList.add('show');
+    };
+    document.body.appendChild(script);
+  }
+
+  function processGvizTable(table) {
+    const rows = table.rows || [];
+    const parsed = [];
+
+    // Column mapping (0-indexed):
+    // B (1): Liga | C (2): Data (MM/DD/AAAA) | E (4): Casa | F (5): Visitante
+    // K (10): Total Gols HT | O (14): Green HT | V (21): ODD HT
+    for (let i = 0; i < rows.length; i++) {
+      const c = rows[i].c || [];
+      const liga = c[1] && c[1].v ? String(c[1].v).trim() : '';
+      const dateInfo = parseDateColC(c[2]);
+      const golsHT = c[10] ? parseNumber(c[10].v) : NaN;
+      const greenHTStr = c[14] && c[14].v ? String(c[14].v).trim().toUpperCase() : '';
+      const oddHT = c[21] ? parseNumber(c[21].v) : NaN;
+
+      // Skip empty footer/summary rows
+      if (!liga || !dateInfo || isNaN(golsHT) || isNaN(oddHT) || oddHT <= 1.0) continue;
+
+      parsed.push({
+        idx: i + 1,
+        liga,
+        isoDate: dateInfo.isoDate,
+        brDate: dateInfo.brDate,
+        monthKey: dateInfo.monthKey,
+        monthLabel: dateInfo.monthLabel,
+        casa: c[4] && c[4].v ? String(c[4].v).trim() : '',
+        visitante: c[5] && c[5].v ? String(c[5].v).trim() : '',
+        golsHT,
+        isGreenColK: golsHT >= 1,
+        isGreenColO: greenHTStr === 'GREEN',
+        oddHT,
+        subfaixa: getSubfaixaId(oddHT)
+      });
+    }
+
+    rawMatches = parsed;
+    populateDynamicFilters();
+    renderAll();
+  }
+
+  function populateDynamicFilters() {
+    const monthSelect = document.getElementById('monthSelect');
+    const leagueSelect = document.getElementById('leagueSelect');
+    const prevMonth = monthSelect.value;
+    const prevLeague = leagueSelect.value;
+
+    // Months sorted chronologically
+    const monthMap = new Map();
+    const leaguesSet = new Set();
+    rawMatches.forEach(m => {
+      monthMap.set(m.monthKey, m.monthLabel);
+      leaguesSet.add(m.liga);
+    });
+
+    const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    monthSelect.innerHTML = '<option value="ALL">Todos os Meses</option>';
+    sortedMonths.forEach(([key, label]) => {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = label;
+      monthSelect.appendChild(opt);
+    });
+    if (monthMap.has(prevMonth)) monthSelect.value = prevMonth;
+
+    const sortedLeagues = Array.from(leaguesSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    leagueSelect.innerHTML = '<option value="ALL">Todas as Ligas</option>';
+    sortedLeagues.forEach(lg => {
+      const opt = document.createElement('option');
+      opt.value = lg;
+      opt.textContent = lg;
+      leagueSelect.appendChild(opt);
+    });
+    if (leaguesSet.has(prevLeague)) leagueSelect.value = prevLeague;
+  }
+
+  function isMatchGreen(m, rule) {
+    return rule === 'COL_O' ? m.isGreenColO : m.isGreenColK;
+  }
+
+  function matchSubfaixaFilter(m, filterVal) {
+    if (filterVal === 'ALL') return true;
+    if (filterVal === 'VALOR_121_150') return m.oddHT >= 1.21 && m.oddHT <= 1.5099;
+    return m.subfaixa === filterVal;
+  }
+
+  function computeMetrics(matches, stake, rule) {
+    let greens = 0;
+    let reds = 0;
+    let sumOdd = 0;
+    let netProfit = 0;
+    let cum = 0;
+    let peak = 0;
+    let maxDD = 0;
+    let curRedStreak = 0;
+    let maxRedStreak = 0;
+
+    matches.forEach(m => {
+      const win = isMatchGreen(m, rule);
+      sumOdd += m.oddHT;
+      const pnl = win ? (m.oddHT - 1) * stake : -stake;
+      if (win) {
+        greens++;
+        curRedStreak = 0;
+      } else {
+        reds++;
+        curRedStreak++;
+        if (curRedStreak > maxRedStreak) maxRedStreak = curRedStreak;
+      }
+      netProfit += pnl;
+      cum += pnl;
+      if (cum > peak) peak = cum;
+      const dd = cum - peak;
+      if (dd < maxDD) maxDD = dd;
+    });
+
+    const total = matches.length;
+    const winrate = total > 0 ? (greens / total) * 100 : 0;
+    const avgOdd = total > 0 ? sumOdd / total : 0;
+    const beOdd = winrate > 0 ? 100 / winrate : 0;
+    const invested = total * stake;
+    const roi = invested > 0 ? (netProfit / invested) * 100 : 0;
+
+    return { total, greens, reds, winrate, avgOdd, beOdd, netProfit, invested, roi, maxDD, maxRedStreak };
+  }
+
+  function renderAll() {
+    const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
+    const subfaixaFilter = document.getElementById('subfaixaSelect').value;
+    const monthFilter = document.getElementById('monthSelect').value;
+    const leagueFilter = document.getElementById('leagueSelect').value;
+    const rule = document.getElementById('greenRuleSelect').value;
+
+    // Sync quick pills active state
+    document.querySelectorAll('#quickTabs .tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.val === subfaixaFilter);
+    });
+
+    // Base filtered by Month and League (for Table 1 Subfaixa comparison)
+    const baseFiltered = rawMatches.filter(m => {
+      if (monthFilter !== 'ALL' && m.monthKey !== monthFilter) return false;
+      if (leagueFilter !== 'ALL' && m.liga !== leagueFilter) return false;
+      return true;
+    });
+
+    // Fully filtered (including Subfaixa)
+    const filtered = baseFiltered.filter(m => matchSubfaixaFilter(m, subfaixaFilter));
+
+    // 1. Update KPI Cards
+    const kpi = computeMetrics(filtered, stake, rule);
+    const uniqueDays = new Set(filtered.map(m => m.isoDate)).size;
+    const avgPerDay = uniqueDays > 0 ? kpi.netProfit / uniqueDays : 0;
+
+    document.getElementById('kpiTotal').textContent = kpi.total.toLocaleString('pt-BR');
+    document.getElementById('kpiGreensReds').textContent = `${kpi.greens} Greens • ${kpi.reds} Reds`;
+
+    document.getElementById('kpiWinrate').textContent = fmtPct(kpi.winrate);
+    document.getElementById('kpiBreakeven').textContent = `Odd Breakeven: ${fmtOdd(kpi.beOdd)} | Média: ${fmtOdd(kpi.avgOdd)}`;
+
+    const profitEl = document.getElementById('kpiProfit');
+    profitEl.textContent = fmtBRL(kpi.netProfit);
+    profitEl.className = 'kpi-value ' + (kpi.netProfit > 0 ? 'pos' : kpi.netProfit < 0 ? 'neg' : 'neu');
+    document.getElementById('kpiInvested').textContent = `Volume: ${fmtBRL(kpi.invested)}`;
+
+    const roiEl = document.getElementById('kpiRoi');
+    roiEl.textContent = fmtPct(kpi.roi);
+    roiEl.className = 'kpi-value ' + (kpi.roi > 0 ? 'pos' : kpi.roi < 0 ? 'neg' : 'neu');
+    document.getElementById('kpiAvgDay').textContent = `Média/Dia (${uniqueDays}d): ${fmtBRL(avgPerDay)}`;
+
+    document.getElementById('kpiDrawdown').textContent = fmtBRL(kpi.maxDD);
+    document.getElementById('kpiStreaks').textContent = `Máx. Reds Seguidos: ${kpi.maxRedStreak}`;
+
+    // 2. Render Table 1: Subfaixas
+    renderSubfaixaTable(baseFiltered, stake, rule, subfaixaFilter);
+
+    // 3. Render Table 2: Monthly
+    renderMonthlyTable(baseFiltered, filtered, stake, rule);
+
+    // 4. Render Table 3 & Charts: Daily + Equity Curve
+    renderDailyAndCharts(filtered, stake, rule);
+  }
+
+  function renderSubfaixaTable(baseFiltered, stake, rule, activeSubfaixa) {
+    const tbody = document.getElementById('subfaixaTableBody');
+    const tfoot = document.getElementById('subfaixaTableFoot');
+    tbody.innerHTML = '';
+
+    SUBFAIXAS.forEach(sf => {
+      const subset = baseFiltered.filter(m => m.subfaixa === sf.id);
+      const st = computeMetrics(subset, stake, rule);
+      const tr = document.createElement('tr');
+      tr.style.cursor = 'pointer';
+      if (activeSubfaixa === sf.id) tr.style.background = 'rgba(59, 130, 246, 0.16)';
+      tr.onclick = () => {
+        document.getElementById('subfaixaSelect').value = (activeSubfaixa === sf.id) ? 'ALL' : sf.id;
+        renderAll();
+      };
+
+      const pnlClass = st.netProfit > 0 ? 'pos' : st.netProfit < 0 ? 'neg' : 'neu';
+      tr.innerHTML = `
+        <td><strong>${sf.label}</strong></td>
+        <td class="ctr">${st.total}</td>
+        <td class="ctr pos">${st.greens}</td>
+        <td class="ctr neg">${st.reds}</td>
+        <td class="ctr">${fmtPct(st.winrate)}</td>
+        <td class="ctr">${fmtOdd(st.avgOdd)}</td>
+        <td class="ctr">${fmtOdd(st.beOdd)}</td>
+        <td class="num ${pnlClass}"><strong>${fmtBRL(st.netProfit)}</strong></td>
+        <td class="num ${pnlClass}"><strong>${fmtPct(st.roi)}</strong></td>
+        <td class="ctr">${st.maxRedStreak}</td>
+        <td class="num neg">${fmtBRL(st.maxDD)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Total Row
+    const tot = computeMetrics(baseFiltered, stake, rule);
+    const totClass = tot.netProfit > 0 ? 'pos' : tot.netProfit < 0 ? 'neg' : 'neu';
+    tfoot.innerHTML = `
+      <tr>
+        <td>TOTAL GERAL (TODAS AS ODDS)</td>
+        <td class="ctr">${tot.total}</td>
+        <td class="ctr pos">${tot.greens}</td>
+        <td class="ctr neg">${tot.reds}</td>
+        <td class="ctr">${fmtPct(tot.winrate)}</td>
+        <td class="ctr">${fmtOdd(tot.avgOdd)}</td>
+        <td class="ctr">${fmtOdd(tot.beOdd)}</td>
+        <td class="num ${totClass}">${fmtBRL(tot.netProfit)}</td>
+        <td class="num ${totClass}">${fmtPct(tot.roi)}</td>
+        <td class="ctr">${tot.maxRedStreak}</td>
+        <td class="num neg">${fmtBRL(tot.maxDD)}</td>
+      </tr>
+    `;
+  }
+
+  function renderMonthlyTable(baseFiltered, filtered, stake, rule) {
+    const tbody = document.getElementById('monthlyTableBody');
+    const tfoot = document.getElementById('monthlyTableFoot');
+    tbody.innerHTML = '';
+
+    const monthKeys = Array.from(new Set(baseFiltered.map(m => m.monthKey))).sort();
+
+    monthKeys.forEach(mk => {
+      const monthBase = baseFiltered.filter(m => m.monthKey === mk);
+      const monthFilt = filtered.filter(m => m.monthKey === mk);
+      const label = monthBase[0].monthLabel;
+      const stFilt = computeMetrics(monthFilt, stake, rule);
+
+      const sfCells = SUBFAIXAS.map(sf => {
+        const sub = monthBase.filter(m => m.subfaixa === sf.id);
+        const val = computeMetrics(sub, stake, rule).netProfit;
+        const cls = val > 0 ? 'pos' : val < 0 ? 'neg' : 'neu';
+        return `<td class="num matrix-cell ${cls}">${sub.length ? fmtBRL(val) : '-'}</td>`;
+      }).join('');
+
+      const totCls = stFilt.netProfit > 0 ? 'pos' : stFilt.netProfit < 0 ? 'neg' : 'neu';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${label}</strong></td>
+        <td class="ctr">${stFilt.total}</td>
+        <td class="ctr pos">${stFilt.greens}</td>
+        <td class="ctr neg">${stFilt.reds}</td>
+        <td class="ctr">${fmtPct(stFilt.winrate)}</td>
+        ${sfCells}
+        <td class="num ${totCls}"><strong>${fmtBRL(stFilt.netProfit)}</strong></td>
+        <td class="num ${totCls}"><strong>${fmtPct(stFilt.roi)}</strong></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Footer totals
+    const totFilt = computeMetrics(filtered, stake, rule);
+    const sfTotCells = SUBFAIXAS.map(sf => {
+      const sub = baseFiltered.filter(m => m.subfaixa === sf.id);
+      const val = computeMetrics(sub, stake, rule).netProfit;
+      const cls = val > 0 ? 'pos' : val < 0 ? 'neg' : 'neu';
+      return `<td class="num ${cls}">${fmtBRL(val)}</td>`;
+    }).join('');
+    const fCls = totFilt.netProfit > 0 ? 'pos' : totFilt.netProfit < 0 ? 'neg' : 'neu';
+
+    tfoot.innerHTML = `
+      <tr>
+        <td>TOTAL ACUMULADO</td>
+        <td class="ctr">${totFilt.total}</td>
+        <td class="ctr pos">${totFilt.greens}</td>
+        <td class="ctr neg">${totFilt.reds}</td>
+        <td class="ctr">${fmtPct(totFilt.winrate)}</td>
+        ${sfTotCells}
+        <td class="num ${fCls}">${fmtBRL(totFilt.netProfit)}</td>
+        <td class="num ${fCls}">${fmtPct(totFilt.roi)}</td>
+      </tr>
+    `;
+  }
+
+  function renderDailyAndCharts(filtered, stake, rule) {
+    const tbody = document.getElementById('dailyTableBody');
+    tbody.innerHTML = '';
+
+    // Group by isoDate sorted ascending
+    const dayMap = new Map();
+    filtered.forEach(m => {
+      if (!dayMap.has(m.isoDate)) dayMap.set(m.isoDate, []);
+      dayMap.get(m.isoDate).push(m);
+    });
+
+    const sortedDays = Array.from(dayMap.keys()).sort();
+    let cumProfit = 0;
+    const labels = [];
+    const dailyPnls = [];
+    const equityPnls = [];
+    const dailyRows = [];
+
+    sortedDays.forEach(iso => {
+      const games = dayMap.get(iso);
+      const st = computeMetrics(games, stake, rule);
+      cumProfit += st.netProfit;
+
+      labels.push(games[0].brDate);
+      dailyPnls.push(Number(st.netProfit.toFixed(2)));
+      equityPnls.push(Number(cumProfit.toFixed(2)));
+
+      dailyRows.push({
+        brDate: games[0].brDate,
+        ...st,
+        cumProfit
+      });
+    });
+
+    // Render Daily Table (most recent first)
+    dailyRows.slice().reverse().forEach(row => {
+      const dCls = row.netProfit > 0 ? 'pos' : row.netProfit < 0 ? 'neg' : 'neu';
+      const cCls = row.cumProfit > 0 ? 'pos' : row.cumProfit < 0 ? 'neg' : 'neu';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${row.brDate}</strong></td>
+        <td class="ctr">${row.total}</td>
+        <td class="ctr pos">${row.greens}</td>
+        <td class="ctr neg">${row.reds}</td>
+        <td class="ctr">${fmtPct(row.winrate)}</td>
+        <td class="ctr">${fmtOdd(row.avgOdd)}</td>
+        <td class="num ${dCls}"><strong>${fmtBRL(row.netProfit)}</strong></td>
+        <td class="num ${dCls}">${fmtPct(row.roi)}</td>
+        <td class="num ${cCls}"><strong>${fmtBRL(row.cumProfit)}</strong></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    updateCharts(labels, dailyPnls, equityPnls);
+  }
+
+  function updateCharts(labels, dailyPnls, equityPnls) {
+    const ctxEq = document.getElementById('equityChart').getContext('2d');
+    const ctxDaily = document.getElementById('dailyChart').getContext('2d');
+
+    if (equityChartInstance) equityChartInstance.destroy();
+    if (dailyChartInstance) dailyChartInstance.destroy();
+
+    equityChartInstance = new Chart(ctxEq, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Lucro Acumulado (R$)',
+          data: equityPnls,
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59, 130, 246, 0.14)',
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.25,
+          pointRadius: 3,
+          pointHoverRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) }
+          }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8', maxRotation: 45 }, grid: { color: 'rgba(30,41,59,0.5)' } },
+          y: {
+            ticks: { color: '#94a3b8', callback: (v) => 'R$ ' + v.toLocaleString('pt-BR') },
+            grid: { color: 'rgba(30,41,59,0.6)' }
+          }
+        }
+      }
+    });
+
+    dailyChartInstance = new Chart(ctxDaily, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Lucro Diário (R$)',
+          data: dailyPnls,
+          backgroundColor: dailyPnls.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(239, 68, 68, 0.8)'),
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) }
+          }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8', maxRotation: 45 }, grid: { display: false } },
+          y: {
+            ticks: { color: '#94a3b8', callback: (v) => 'R$ ' + v.toLocaleString('pt-BR') },
+            grid: { color: 'rgba(30,41,59,0.6)' }
+          }
+        }
+      }
+    });
+  }
+
+  // Event Listeners
+  ['stakeInput', 'subfaixaSelect', 'monthSelect', 'leagueSelect', 'greenRuleSelect'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderAll);
+    if (id === 'stakeInput') document.getElementById(id).addEventListener('input', renderAll);
+  });
+
+  document.querySelectorAll('#quickTabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('subfaixaSelect').value = btn.dataset.val;
+      renderAll();
+    });
+  });
+
+  document.getElementById('autoRefreshSelect').addEventListener('change', (e) => {
+    if (autoTimer) clearInterval(autoTimer);
+    const ms = parseInt(e.target.value, 10);
+    if (ms > 0) {
+      autoTimer = setInterval(fetchSheetData, ms);
+    }
+  });
+
+  // Init
+  fetchSheetData();
+  autoTimer = setInterval(fetchSheetData, 30000);
+</script>
+</body>
+</html>
