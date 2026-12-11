@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DATANEMESIS — Painel Over 0.5 HT (Live Google Sheets)</title>
+  <title>DATANEMESIS — Painel Over 0.5 HT</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -100,11 +100,27 @@
     }
     .dot {
       width: 8px; height: 8px; border-radius: 50%; background: currentColor;
-      animation: pulse 1.8s infinite;
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
+
+    .nav-link {
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 8px;
+      padding: 8px 15px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 0.3px;
+    }
+    .nav-link:hover {
+      background: rgba(16, 185, 129, 0.25);
+      color: #6ee7b7;
+      transform: translateY(-1px);
     }
 
     button.btn {
@@ -271,17 +287,6 @@
       border-top: 2px solid #334155;
     }
 
-    .pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
-    .pill-green { background: var(--green-bg); color: var(--green); }
-    .pill-red { background: var(--red-bg); color: var(--red); }
-    .pill-amber { background: var(--amber-bg); color: var(--amber); }
-
     /* Charts Grid */
     .charts-grid {
       display: grid;
@@ -303,7 +308,6 @@
     }
     .canvas-holder { position: relative; height: 290px; width: 100%; }
 
-    /* Matrix Table (Subfaixa x Mês) */
     .matrix-cell { font-weight: 600; font-size: 0.82rem; }
 
     /* Alert Banner */
@@ -330,20 +334,17 @@
   <!-- Header -->
   <div class="header">
     <div class="brand">
-      <h1>DATANEMESIS • OVER 0.5 HT <span class="badge">Live Sync</span></h1>
+      <h1>DATANEMESIS • OVER 0.5 HT <span class="badge">Google Sheets</span></h1>
       <p>Análise Diária, Mensal e por Subfaixa de Odds (Coluna K ≥ 1 gol HT • Coluna V Odd HT)</p>
     </div>
     <div class="sync-controls">
+      <a href="https://datanemesis.github.io/analise2t/" target="_blank" rel="noopener noreferrer" class="nav-link">
+        ANÁLISE 2T ↗
+      </a>
       <div id="syncStatus" class="status-pill loading">
         <span class="dot"></span>
-        <span id="syncText">Conectando ao Google Sheets...</span>
+        <span id="syncText">Carregando dados...</span>
       </div>
-      <select id="autoRefreshSelect" style="background:#1f2937;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:8px 12px;font-size:0.82rem;">
-        <option value="0">Auto-atualizar: Manual</option>
-        <option value="30000" selected>Auto-atualizar: 30s</option>
-        <option value="60000">Auto-atualizar: 1 min</option>
-        <option value="300000">Auto-atualizar: 5 min</option>
-      </select>
       <button class="btn" id="btnRefresh" onclick="fetchSheetData()">↻ Atualizar Agora</button>
     </div>
   </div>
@@ -550,9 +551,7 @@
   let rawMatches = [];
   let equityChartInstance = null;
   let dailyChartInstance = null;
-  let autoTimer = null;
 
-  // Formatters
   const fmtBRL = (v) => {
     const sign = v < -0.004 ? '-' : '';
     const abs = Math.abs(v);
@@ -561,7 +560,6 @@
   const fmtPct = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   const fmtOdd = (v) => v > 0 ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
 
-  // Parse Brazilian/US numbers safely
   function parseNumber(val) {
     if (val === null || val === undefined) return NaN;
     if (typeof val === 'number') return val;
@@ -570,21 +568,18 @@
     return isNaN(num) ? NaN : num;
   }
 
-  // Parse Date strictly from Column C (MM/DD/YYYY or Google Visualization Date(YYYY,M,D))
   function parseDateColC(cell) {
     if (!cell) return null;
     const raw = (cell.f || cell.v || '').toString().trim();
 
-    // Handle Google gviz Date(2026,10,20) -> month is 0-indexed in gviz!
     const gvizMatch = String(cell.v || '').match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})/);
     if (gvizMatch) {
       const year = parseInt(gvizMatch[1], 10);
-      const monthIdx = parseInt(gvizMatch[2], 10); // 0-11
+      const monthIdx = parseInt(gvizMatch[2], 10);
       const day = parseInt(gvizMatch[3], 10);
       return buildDateObj(year, monthIdx + 1, day);
     }
 
-    // Handle MM/DD/YYYY string (e.g., 11/20/2026)
     const slashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (slashMatch) {
       const month = parseInt(slashMatch[1], 10);
@@ -593,7 +588,6 @@
       return buildDateObj(year, month, day);
     }
 
-    // Fallback ISO YYYY-MM-DD
     const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (isoMatch) {
       return buildDateObj(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10), parseInt(isoMatch[3], 10));
@@ -619,17 +613,15 @@
     return '1.51+';
   }
 
-  // Fetch directly from Google Sheets gviz/tq JSON endpoint (updates live whenever sheet changes)
   function fetchSheetData() {
     const statusEl = document.getElementById('syncStatus');
     const textEl = document.getElementById('syncText');
     const alertEl = document.getElementById('errorAlert');
 
     statusEl.className = 'status-pill loading';
-    textEl.textContent = 'Sincronizando planilha...';
+    textEl.textContent = 'Carregando dados...';
     alertEl.classList.remove('show');
 
-    // Remove old JSONP script if any
     const oldScript = document.getElementById('gviz-script');
     if (oldScript) oldScript.remove();
 
@@ -644,10 +636,10 @@
         processGvizTable(response.table);
         const now = new Date().toLocaleTimeString('pt-BR');
         statusEl.className = 'status-pill';
-        textEl.textContent = `Sincronizado às ${now} (${rawMatches.length} jogos)`;
+        textEl.textContent = `Atualizado às ${now} (${rawMatches.length} jogos)`;
       } catch (err) {
         statusEl.className = 'status-pill error';
-        textEl.textContent = 'Erro na sincronização';
+        textEl.textContent = 'Erro ao carregar';
         alertEl.textContent = err.message;
         alertEl.classList.add('show');
       }
@@ -655,7 +647,6 @@
 
     const script = document.createElement('script');
     script.id = 'gviz-script';
-    // Cache-busting timestamp ensures fresh data every time
     script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json&_=${Date.now()}`;
     script.onerror = function() {
       statusEl.className = 'status-pill error';
@@ -670,9 +661,6 @@
     const rows = table.rows || [];
     const parsed = [];
 
-    // Column mapping (0-indexed):
-    // B (1): Liga | C (2): Data (MM/DD/AAAA) | E (4): Casa | F (5): Visitante
-    // K (10): Total Gols HT | O (14): Green HT | V (21): ODD HT
     for (let i = 0; i < rows.length; i++) {
       const c = rows[i].c || [];
       const liga = c[1] && c[1].v ? String(c[1].v).trim() : '';
@@ -681,7 +669,6 @@
       const greenHTStr = c[14] && c[14].v ? String(c[14].v).trim().toUpperCase() : '';
       const oddHT = c[21] ? parseNumber(c[21].v) : NaN;
 
-      // Skip empty footer/summary rows
       if (!liga || !dateInfo || isNaN(golsHT) || isNaN(oddHT) || oddHT <= 1.0) continue;
 
       parsed.push({
@@ -712,7 +699,6 @@
     const prevMonth = monthSelect.value;
     const prevLeague = leagueSelect.value;
 
-    // Months sorted chronologically
     const monthMap = new Map();
     const leaguesSet = new Set();
     rawMatches.forEach(m => {
@@ -798,22 +784,18 @@
     const leagueFilter = document.getElementById('leagueSelect').value;
     const rule = document.getElementById('greenRuleSelect').value;
 
-    // Sync quick pills active state
     document.querySelectorAll('#quickTabs .tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.val === subfaixaFilter);
     });
 
-    // Base filtered by Month and League (for Table 1 Subfaixa comparison)
     const baseFiltered = rawMatches.filter(m => {
       if (monthFilter !== 'ALL' && m.monthKey !== monthFilter) return false;
       if (leagueFilter !== 'ALL' && m.liga !== leagueFilter) return false;
       return true;
     });
 
-    // Fully filtered (including Subfaixa)
     const filtered = baseFiltered.filter(m => matchSubfaixaFilter(m, subfaixaFilter));
 
-    // 1. Update KPI Cards
     const kpi = computeMetrics(filtered, stake, rule);
     const uniqueDays = new Set(filtered.map(m => m.isoDate)).size;
     const avgPerDay = uniqueDays > 0 ? kpi.netProfit / uniqueDays : 0;
@@ -837,13 +819,8 @@
     document.getElementById('kpiDrawdown').textContent = fmtBRL(kpi.maxDD);
     document.getElementById('kpiStreaks').textContent = `Máx. Reds Seguidos: ${kpi.maxRedStreak}`;
 
-    // 2. Render Table 1: Subfaixas
     renderSubfaixaTable(baseFiltered, stake, rule, subfaixaFilter);
-
-    // 3. Render Table 2: Monthly
     renderMonthlyTable(baseFiltered, filtered, stake, rule);
-
-    // 4. Render Table 3 & Charts: Daily + Equity Curve
     renderDailyAndCharts(filtered, stake, rule);
   }
 
@@ -880,7 +857,6 @@
       tbody.appendChild(tr);
     });
 
-    // Total Row
     const tot = computeMetrics(baseFiltered, stake, rule);
     const totClass = tot.netProfit > 0 ? 'pos' : tot.netProfit < 0 ? 'neg' : 'neu';
     tfoot.innerHTML = `
@@ -935,7 +911,6 @@
       tbody.appendChild(tr);
     });
 
-    // Footer totals
     const totFilt = computeMetrics(filtered, stake, rule);
     const sfTotCells = SUBFAIXAS.map(sf => {
       const sub = baseFiltered.filter(m => m.subfaixa === sf.id);
@@ -963,7 +938,6 @@
     const tbody = document.getElementById('dailyTableBody');
     tbody.innerHTML = '';
 
-    // Group by isoDate sorted ascending
     const dayMap = new Map();
     filtered.forEach(m => {
       if (!dayMap.has(m.isoDate)) dayMap.set(m.isoDate, []);
@@ -993,7 +967,6 @@
       });
     });
 
-    // Render Daily Table (most recent first)
     dailyRows.slice().reverse().forEach(row => {
       const dCls = row.netProfit > 0 ? 'pos' : row.netProfit < 0 ? 'neg' : 'neu';
       const cCls = row.cumProfit > 0 ? 'pos' : row.cumProfit < 0 ? 'neg' : 'neu';
@@ -1101,17 +1074,8 @@
     });
   });
 
-  document.getElementById('autoRefreshSelect').addEventListener('change', (e) => {
-    if (autoTimer) clearInterval(autoTimer);
-    const ms = parseInt(e.target.value, 10);
-    if (ms > 0) {
-      autoTimer = setInterval(fetchSheetData, ms);
-    }
-  });
-
-  // Init
+  // Carrega apenas ao abrir a página pela primeira vez (e depois somente no botão "Atualizar Agora")
   fetchSheetData();
-  autoTimer = setInterval(fetchSheetData, 30000);
 </script>
 </body>
 </html>
