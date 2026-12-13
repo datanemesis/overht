@@ -452,14 +452,14 @@
       <a href="https://datanemesis.github.io/analise2t/" target="_blank" rel="noopener noreferrer" class="nav-link">
         ANÁLISE 2T ↗
       </a>
-      <button class="btn-export" id="btnExport" onclick="exportAnalysisSpreadsheet()">
+      <button type="button" class="btn-export" id="btnExport" onclick="exportAnalysisSpreadsheet()">
         ⬇ Baixar Planilha
       </button>
       <div id="syncStatus" class="status-pill loading">
         <span class="dot"></span>
         <span id="syncText">Carregando dados...</span>
       </div>
-      <button class="btn" id="btnRefresh" onclick="fetchSheetData()">↻ Atualizar Agora</button>
+      <button type="button" class="btn" id="btnRefresh" onclick="fetchSheetData()">↻ Atualizar Agora</button>
     </div>
   </div>
 
@@ -673,7 +673,7 @@
   ];
 
   let rawMatches = [];
-  let selectedSubfaixas = new Set(); // empty = ALL (unless custom odd range is set)
+  let selectedSubfaixas = new Set();
   let equityChartInstance = null;
   let dailyChartInstance = null;
 
@@ -999,7 +999,6 @@
   }
 
   function toggleSubfaixa(sfId) {
-    // If custom range was active, clear it so multi-select works cleanly
     document.getElementById('oddMinInput').value = '';
     document.getElementById('oddMaxInput').value = '';
 
@@ -1247,9 +1246,11 @@
     });
   }
 
-  // Export comprehensive CSV for quantitative analysis (Odd by Odd + Match-by-Match Evolution + Monthly/Subfaixa)
   function exportAnalysisSpreadsheet() {
-    if (!rawMatches.length) return;
+    if (!rawMatches.length) {
+      alert('Aguarde o carregamento dos dados da planilha antes de exportar.');
+      return;
+    }
     const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
     const rule = document.getElementById('greenRuleSelect').value;
     const monthFilter = document.getElementById('monthSelect').value;
@@ -1263,9 +1264,8 @@
     });
 
     const lines = [];
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
 
-    // SECTION A: ODD BY ODD BREAKDOWN (exact odd values sorted ascending)
     lines.push('=== ANALISE ODD POR ODD (OVER 0.5 HT) ===');
     lines.push([
       'Odd_HT', 'Subfaixa', 'Jogos', 'Greens', 'Reds', 'Winrate_%',
@@ -1302,7 +1302,6 @@
 
     lines.push('');
 
-    // SECTION B: EVOLUCAO JOGO A JOGO (FILTRO ATIVO)
     const activeMatches = baseMatches.filter(m => matchOddFilters(m, customRange));
     lines.push('=== EVOLUCAO JOGO A JOGO (FILTRO ATIVO) ===');
     lines.push([
@@ -1348,7 +1347,6 @@
 
     lines.push('');
 
-    // SECTION C: RESUMO POR SUBFAIXA
     lines.push('=== RESUMO POR SUBFAIXA ===');
     lines.push([
       'Subfaixa', 'Jogos', 'Greens', 'Reds', 'Winrate_%',
@@ -1373,8 +1371,7 @@
       ].map(esc).join(';'));
     });
 
-    const csvContent = '﻿' + lines.join('
-');
+    const csvContent = '\uFEFF' + lines.join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
