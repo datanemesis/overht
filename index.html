@@ -74,7 +74,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
     .status-pill {
       display: inline-flex;
@@ -107,7 +107,7 @@
       color: #34d399;
       border: 1px solid rgba(16, 185, 129, 0.4);
       border-radius: 8px;
-      padding: 8px 15px;
+      padding: 8px 14px;
       font-size: 0.84rem;
       font-weight: 700;
       text-decoration: none;
@@ -128,7 +128,7 @@
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 9px 16px;
+      padding: 9px 15px;
       font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
@@ -140,6 +140,26 @@
     button.btn:hover { background: #2563eb; transform: translateY(-1px); }
     button.btn:active { transform: translateY(0); }
 
+    button.btn-export {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.btn-export:hover {
+      background: rgba(245, 158, 11, 0.28);
+      color: #fde68a;
+      transform: translateY(-1px);
+    }
+
     /* Filters Bar */
     .filters-bar {
       display: grid;
@@ -149,7 +169,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px 20px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     .filter-group { display: flex; flex-direction: column; gap: 6px; }
     .filter-group label {
@@ -170,6 +190,122 @@
       transition: border-color 0.15s;
     }
     .filter-group select:focus, .filter-group input:focus { border-color: var(--accent); }
+
+    /* Subfaixa Multi-Select & Custom Odd Range Box */
+    .odd-filter-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .odd-panel-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .odd-panel-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+    }
+    .odd-panel-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .subfaixa-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .tab-btn {
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .tab-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+    .tab-btn.special-active {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .custom-range-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(30, 41, 59, 0.85);
+    }
+    .custom-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 145px;
+    }
+    .custom-field label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .custom-field input {
+      background: var(--bg-input);
+      border: 1px solid #334155;
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.86rem;
+      outline: none;
+      width: 150px;
+    }
+    .custom-field input:focus { border-color: var(--accent); }
+    .btn-clear-range {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-clear-range:hover {
+      color: var(--text-primary);
+      background: var(--bg-card-hover);
+    }
+    .active-range-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #60a5fa;
+      background: var(--accent-glow);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
 
     /* KPI Grid */
     .kpi-grid {
@@ -204,32 +340,6 @@
     .pos { color: var(--green) !important; }
     .neg { color: var(--red) !important; }
     .neu { color: var(--text-primary) !important; }
-
-    /* Subfaixas Pills */
-    .subfaixa-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-    .tab-btn {
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .tab-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
-    .tab-btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-      box-shadow: 0 4px 14px var(--accent-glow);
-    }
 
     /* Sections & Tables */
     .section {
@@ -326,6 +436,7 @@
     @media (max-width: 640px) {
       .charts-grid { grid-template-columns: 1fr; }
       body { padding: 12px; }
+      .custom-field input { width: 100%; }
     }
   </style>
 </head>
@@ -341,6 +452,9 @@
       <a href="https://datanemesis.github.io/analise2t/" target="_blank" rel="noopener noreferrer" class="nav-link">
         ANÁLISE 2T ↗
       </a>
+      <button class="btn-export" id="btnExport" onclick="exportAnalysisSpreadsheet()">
+        ⬇ Baixar Planilha
+      </button>
       <div id="syncStatus" class="status-pill loading">
         <span class="dot"></span>
         <span id="syncText">Carregando dados...</span>
@@ -356,18 +470,6 @@
     <div class="filter-group">
       <label>Stake Fixa por Entrada (R$)</label>
       <input type="number" id="stakeInput" value="1000" min="1" step="50" />
-    </div>
-    <div class="filter-group">
-      <label>Filtro de Subfaixa de Odd</label>
-      <select id="subfaixaSelect">
-        <option value="ALL">Todas as Odds (1,01 a 2,50+)</option>
-        <option value="VALOR_121_150">Zona de Valor (1,21 a 1,50)</option>
-        <option value="1.01-1.20">1,01 a 1,20</option>
-        <option value="1.21-1.30">1,21 a 1,30</option>
-        <option value="1.31-1.40">1,31 a 1,40</option>
-        <option value="1.41-1.50">1,41 a 1,50</option>
-        <option value="1.51+">1,51 ou maior</option>
-      </select>
     </div>
     <div class="filter-group">
       <label>Mês / Ano (Coluna C)</label>
@@ -390,15 +492,37 @@
     </div>
   </div>
 
-  <!-- Quick Subfaixa Pills -->
-  <div class="subfaixa-tabs" id="quickTabs">
-    <button class="tab-btn active" data-val="ALL">Todas as Odds</button>
-    <button class="tab-btn" data-val="VALOR_121_150">⭐ Zona de Valor (1,21–1,50)</button>
-    <button class="tab-btn" data-val="1.01-1.20">1,01 – 1,20</button>
-    <button class="tab-btn" data-val="1.21-1.30">1,21 – 1,30</button>
-    <button class="tab-btn" data-val="1.31-1.40">1,31 – 1,40</button>
-    <button class="tab-btn" data-val="1.41-1.50">1,41 – 1,50</button>
-    <button class="tab-btn" data-val="1.51+">1,51+</button>
+  <!-- Multi-Subfaixa Selector + Custom Odd Range -->
+  <div class="odd-filter-panel">
+    <div class="odd-panel-top">
+      <span class="odd-panel-title">Seleção Múltipla de Subfaixas e Faixa Manual de Odds</span>
+      <span class="odd-panel-hint">Clique em várias subfaixas para somá-las (ex.: 1,31–1,40 + 1,41–1,50) ou digite uma faixa exata abaixo</span>
+    </div>
+
+    <div class="subfaixa-tabs" id="multiTabs">
+      <button type="button" class="tab-btn active" data-mode="ALL">Todas as Odds</button>
+      <button type="button" class="tab-btn" data-mode="VALOR">⭐ Zona de Valor (1,21–1,50)</button>
+      <button type="button" class="tab-btn" data-sf="1.01-1.20">1,01 – 1,20</button>
+      <button type="button" class="tab-btn" data-sf="1.21-1.30">1,21 – 1,30</button>
+      <button type="button" class="tab-btn" data-sf="1.31-1.40">1,31 – 1,40</button>
+      <button type="button" class="tab-btn" data-sf="1.41-1.50">1,41 – 1,50</button>
+      <button type="button" class="tab-btn" data-sf="1.51+">1,51+</button>
+    </div>
+
+    <div class="custom-range-row">
+      <div class="custom-field">
+        <label>Odd Inicial (ex.: 1,25)</label>
+        <input type="text" id="oddMinInput" placeholder="Ex.: 1,25" />
+      </div>
+      <div class="custom-field">
+        <label>Odd Final (ex.: 1,42)</label>
+        <input type="text" id="oddMaxInput" placeholder="Ex.: 1,42" />
+      </div>
+      <button type="button" class="btn-clear-range" id="btnClearCustom" onclick="clearCustomOddRange()">
+        Limpar Faixa Manual
+      </button>
+      <span class="active-range-badge" id="activeOddSummary">Filtro ativo: Todas as Odds</span>
+    </div>
   </div>
 
   <!-- KPI Summary Cards -->
@@ -450,7 +574,7 @@
   <div class="section">
     <div class="section-header">
       <h2>1. Desempenho por Subfaixa de Odds (Respeita Filtros de Mês e Liga)</h2>
-      <span>Clique em uma subfaixa para filtrar os gráficos e tabelas abaixo</span>
+      <span>Clique em uma subfaixa para adicionar ou remover da seleção múltipla</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -549,6 +673,7 @@
   ];
 
   let rawMatches = [];
+  let selectedSubfaixas = new Set(); // empty = ALL (unless custom odd range is set)
   let equityChartInstance = null;
   let dailyChartInstance = null;
 
@@ -559,13 +684,34 @@
   };
   const fmtPct = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   const fmtOdd = (v) => v > 0 ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
+  const fmtCsvNum = (v, dec = 2) => Number(v || 0).toFixed(dec).replace('.', ',');
 
   function parseNumber(val) {
-    if (val === null || val === undefined) return NaN;
+    if (val === null || val === undefined || String(val).trim() === '') return NaN;
     if (typeof val === 'number') return val;
     const cleaned = String(val).replace(/R\$|\s/g, '').replace(',', '.');
     const num = parseFloat(cleaned);
     return isNaN(num) ? NaN : num;
+  }
+
+  function getCustomOddRange() {
+    const minVal = parseNumber(document.getElementById('oddMinInput').value);
+    const maxVal = parseNumber(document.getElementById('oddMaxInput').value);
+    const hasMin = !isNaN(minVal) && minVal > 0;
+    const hasMax = !isNaN(maxVal) && maxVal > 0;
+    return {
+      active: hasMin || hasMax,
+      min: hasMin ? minVal : -Infinity,
+      max: hasMax ? maxVal : Infinity,
+      rawMin: hasMin ? minVal : null,
+      rawMax: hasMax ? maxVal : null
+    };
+  }
+
+  function clearCustomOddRange() {
+    document.getElementById('oddMinInput').value = '';
+    document.getElementById('oddMaxInput').value = '';
+    renderAll();
   }
 
   function parseDateColC(cell) {
@@ -731,10 +877,12 @@
     return rule === 'COL_O' ? m.isGreenColO : m.isGreenColK;
   }
 
-  function matchSubfaixaFilter(m, filterVal) {
-    if (filterVal === 'ALL') return true;
-    if (filterVal === 'VALOR_121_150') return m.oddHT >= 1.21 && m.oddHT <= 1.5099;
-    return m.subfaixa === filterVal;
+  function matchOddFilters(m, customRange) {
+    if (customRange.active) {
+      return m.oddHT >= customRange.min && m.oddHT <= customRange.max;
+    }
+    if (selectedSubfaixas.size === 0) return true;
+    return selectedSubfaixas.has(m.subfaixa);
   }
 
   function computeMetrics(matches, stake, rule) {
@@ -777,16 +925,42 @@
     return { total, greens, reds, winrate, avgOdd, beOdd, netProfit, invested, roi, maxDD, maxRedStreak };
   }
 
+  function syncTabButtonsUI(customRange) {
+    const isValorSelected = ['1.21-1.30', '1.31-1.40', '1.41-1.50'].every(id => selectedSubfaixas.has(id)) && selectedSubfaixas.size === 3;
+    const isAllSelected = !customRange.active && selectedSubfaixas.size === 0;
+
+    document.querySelectorAll('#multiTabs .tab-btn').forEach(btn => {
+      btn.classList.remove('active', 'special-active');
+      if (customRange.active) return;
+
+      const mode = btn.dataset.mode;
+      const sf = btn.dataset.sf;
+      if (mode === 'ALL' && isAllSelected) btn.classList.add('active');
+      if (mode === 'VALOR' && isValorSelected) btn.classList.add('special-active');
+      if (sf && selectedSubfaixas.has(sf)) btn.classList.add('active');
+    });
+
+    const summaryBadge = document.getElementById('activeOddSummary');
+    if (customRange.active) {
+      const minTxt = customRange.rawMin !== null ? fmtOdd(customRange.rawMin) : 'Mín.';
+      const maxTxt = customRange.rawMax !== null ? fmtOdd(customRange.rawMax) : 'Máx.';
+      summaryBadge.textContent = `Faixa Manual: ${minTxt} até ${maxTxt}`;
+    } else if (selectedSubfaixas.size === 0) {
+      summaryBadge.textContent = 'Filtro ativo: Todas as Odds';
+    } else {
+      const labels = Array.from(selectedSubfaixas).map(id => id.replace('.', ','));
+      summaryBadge.textContent = `Selecionadas (${selectedSubfaixas.size}): ${labels.join(' + ')}`;
+    }
+  }
+
   function renderAll() {
     const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
-    const subfaixaFilter = document.getElementById('subfaixaSelect').value;
     const monthFilter = document.getElementById('monthSelect').value;
     const leagueFilter = document.getElementById('leagueSelect').value;
     const rule = document.getElementById('greenRuleSelect').value;
+    const customRange = getCustomOddRange();
 
-    document.querySelectorAll('#quickTabs .tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.val === subfaixaFilter);
-    });
+    syncTabButtonsUI(customRange);
 
     const baseFiltered = rawMatches.filter(m => {
       if (monthFilter !== 'ALL' && m.monthKey !== monthFilter) return false;
@@ -794,7 +968,7 @@
       return true;
     });
 
-    const filtered = baseFiltered.filter(m => matchSubfaixaFilter(m, subfaixaFilter));
+    const filtered = baseFiltered.filter(m => matchOddFilters(m, customRange));
 
     const kpi = computeMetrics(filtered, stake, rule);
     const uniqueDays = new Set(filtered.map(m => m.isoDate)).size;
@@ -819,12 +993,25 @@
     document.getElementById('kpiDrawdown').textContent = fmtBRL(kpi.maxDD);
     document.getElementById('kpiStreaks').textContent = `Máx. Reds Seguidos: ${kpi.maxRedStreak}`;
 
-    renderSubfaixaTable(baseFiltered, stake, rule, subfaixaFilter);
+    renderSubfaixaTable(baseFiltered, stake, rule, customRange);
     renderMonthlyTable(baseFiltered, filtered, stake, rule);
     renderDailyAndCharts(filtered, stake, rule);
   }
 
-  function renderSubfaixaTable(baseFiltered, stake, rule, activeSubfaixa) {
+  function toggleSubfaixa(sfId) {
+    // If custom range was active, clear it so multi-select works cleanly
+    document.getElementById('oddMinInput').value = '';
+    document.getElementById('oddMaxInput').value = '';
+
+    if (selectedSubfaixas.has(sfId)) {
+      selectedSubfaixas.delete(sfId);
+    } else {
+      selectedSubfaixas.add(sfId);
+    }
+    renderAll();
+  }
+
+  function renderSubfaixaTable(baseFiltered, stake, rule, customRange) {
     const tbody = document.getElementById('subfaixaTableBody');
     const tfoot = document.getElementById('subfaixaTableFoot');
     tbody.innerHTML = '';
@@ -832,17 +1019,16 @@
     SUBFAIXAS.forEach(sf => {
       const subset = baseFiltered.filter(m => m.subfaixa === sf.id);
       const st = computeMetrics(subset, stake, rule);
+      const isSelected = !customRange.active && selectedSubfaixas.has(sf.id);
+
       const tr = document.createElement('tr');
       tr.style.cursor = 'pointer';
-      if (activeSubfaixa === sf.id) tr.style.background = 'rgba(59, 130, 246, 0.16)';
-      tr.onclick = () => {
-        document.getElementById('subfaixaSelect').value = (activeSubfaixa === sf.id) ? 'ALL' : sf.id;
-        renderAll();
-      };
+      if (isSelected) tr.style.background = 'rgba(59, 130, 246, 0.16)';
+      tr.onclick = () => toggleSubfaixa(sf.id);
 
       const pnlClass = st.netProfit > 0 ? 'pos' : st.netProfit < 0 ? 'neg' : 'neu';
       tr.innerHTML = `
-        <td><strong>${sf.label}</strong></td>
+        <td>${isSelected ? '☑ ' : '☐ '}<strong>${sf.label}</strong></td>
         <td class="ctr">${st.total}</td>
         <td class="ctr pos">${st.greens}</td>
         <td class="ctr neg">${st.reds}</td>
@@ -1061,20 +1247,179 @@
     });
   }
 
+  // Export comprehensive CSV for quantitative analysis (Odd by Odd + Match-by-Match Evolution + Monthly/Subfaixa)
+  function exportAnalysisSpreadsheet() {
+    if (!rawMatches.length) return;
+    const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
+    const rule = document.getElementById('greenRuleSelect').value;
+    const monthFilter = document.getElementById('monthSelect').value;
+    const leagueFilter = document.getElementById('leagueSelect').value;
+    const customRange = getCustomOddRange();
+
+    const baseMatches = rawMatches.filter(m => {
+      if (monthFilter !== 'ALL' && m.monthKey !== monthFilter) return false;
+      if (leagueFilter !== 'ALL' && m.liga !== leagueFilter) return false;
+      return true;
+    });
+
+    const lines = [];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+    // SECTION A: ODD BY ODD BREAKDOWN (exact odd values sorted ascending)
+    lines.push('=== ANALISE ODD POR ODD (OVER 0.5 HT) ===');
+    lines.push([
+      'Odd_HT', 'Subfaixa', 'Jogos', 'Greens', 'Reds', 'Winrate_%',
+      'Odd_Breakeven', 'Lucro_Liquido_RS', 'ROI_%', 'Lucro_Acumulado_Odd_RS'
+    ].map(esc).join(';'));
+
+    const oddMap = new Map();
+    baseMatches.forEach(m => {
+      const key = m.oddHT.toFixed(2);
+      if (!oddMap.has(key)) oddMap.set(key, []);
+      oddMap.get(key).push(m);
+    });
+
+    const sortedOdds = Array.from(oddMap.keys()).sort((a, b) => parseFloat(a) - parseFloat(b));
+    let cumOddProfit = 0;
+    sortedOdds.forEach(oddKey => {
+      const games = oddMap.get(oddKey);
+      const oddNum = parseFloat(oddKey);
+      const st = computeMetrics(games, stake, rule);
+      cumOddProfit += st.netProfit;
+      lines.push([
+        fmtCsvNum(oddNum, 2),
+        getSubfaixaId(oddNum),
+        st.total,
+        st.greens,
+        st.reds,
+        fmtCsvNum(st.winrate, 2),
+        fmtCsvNum(st.beOdd, 2),
+        fmtCsvNum(st.netProfit, 2),
+        fmtCsvNum(st.roi, 2),
+        fmtCsvNum(cumOddProfit, 2)
+      ].map(esc).join(';'));
+    });
+
+    lines.push('');
+
+    // SECTION B: EVOLUCAO JOGO A JOGO (FILTRO ATIVO)
+    const activeMatches = baseMatches.filter(m => matchOddFilters(m, customRange));
+    lines.push('=== EVOLUCAO JOGO A JOGO (FILTRO ATIVO) ===');
+    lines.push([
+      'Seq', 'Data_BR', 'Mes_Ano', 'Liga', 'Casa', 'Visitante',
+      'Total_Gols_HT', 'Odd_HT', 'Subfaixa', 'Resultado_HT',
+      'Lucro_Entrada_RS', 'Banca_Acumulada_RS', 'Pico_RS', 'Drawdown_RS', 'Reds_Seguidos'
+    ].map(esc).join(';'));
+
+    let cumBank = 0;
+    let peakBank = 0;
+    let redStreak = 0;
+
+    activeMatches.forEach((m, index) => {
+      const win = isMatchGreen(m, rule);
+      const pnl = win ? (m.oddHT - 1) * stake : -stake;
+      if (win) {
+        redStreak = 0;
+      } else {
+        redStreak++;
+      }
+      cumBank += pnl;
+      if (cumBank > peakBank) peakBank = cumBank;
+      const dd = cumBank - peakBank;
+
+      lines.push([
+        index + 1,
+        m.brDate,
+        m.monthLabel,
+        m.liga,
+        m.casa,
+        m.visitante,
+        fmtCsvNum(m.golsHT, 0),
+        fmtCsvNum(m.oddHT, 2),
+        m.subfaixa,
+        win ? 'GREEN' : 'RED',
+        fmtCsvNum(pnl, 2),
+        fmtCsvNum(cumBank, 2),
+        fmtCsvNum(peakBank, 2),
+        fmtCsvNum(dd, 2),
+        redStreak
+      ].map(esc).join(';'));
+    });
+
+    lines.push('');
+
+    // SECTION C: RESUMO POR SUBFAIXA
+    lines.push('=== RESUMO POR SUBFAIXA ===');
+    lines.push([
+      'Subfaixa', 'Jogos', 'Greens', 'Reds', 'Winrate_%',
+      'Odd_Media', 'Odd_Breakeven', 'Lucro_Liquido_RS', 'ROI_%', 'Max_Reds_Seguidos', 'Drawdown_Max_RS'
+    ].map(esc).join(';'));
+
+    SUBFAIXAS.forEach(sf => {
+      const sub = baseMatches.filter(m => m.subfaixa === sf.id);
+      const st = computeMetrics(sub, stake, rule);
+      lines.push([
+        sf.label,
+        st.total,
+        st.greens,
+        st.reds,
+        fmtCsvNum(st.winrate, 2),
+        fmtCsvNum(st.avgOdd, 2),
+        fmtCsvNum(st.beOdd, 2),
+        fmtCsvNum(st.netProfit, 2),
+        fmtCsvNum(st.roi, 2),
+        st.maxRedStreak,
+        fmtCsvNum(st.maxDD, 2)
+      ].map(esc).join(';'));
+    });
+
+    const csvContent = '﻿' + lines.join('
+');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const today = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `analise_over05ht_odds_evolucao_${today}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
   // Event Listeners
-  ['stakeInput', 'subfaixaSelect', 'monthSelect', 'leagueSelect', 'greenRuleSelect'].forEach(id => {
+  ['stakeInput', 'monthSelect', 'leagueSelect', 'greenRuleSelect'].forEach(id => {
     document.getElementById(id).addEventListener('change', renderAll);
     if (id === 'stakeInput') document.getElementById(id).addEventListener('input', renderAll);
   });
 
-  document.querySelectorAll('#quickTabs .tab-btn').forEach(btn => {
+  ['oddMinInput', 'oddMaxInput'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderAll);
+  });
+
+  document.querySelectorAll('#multiTabs .tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.getElementById('subfaixaSelect').value = btn.dataset.val;
+      const mode = btn.dataset.mode;
+      const sf = btn.dataset.sf;
+
+      document.getElementById('oddMinInput').value = '';
+      document.getElementById('oddMaxInput').value = '';
+
+      if (mode === 'ALL') {
+        selectedSubfaixas.clear();
+      } else if (mode === 'VALOR') {
+        selectedSubfaixas = new Set(['1.21-1.30', '1.31-1.40', '1.41-1.50']);
+      } else if (sf) {
+        if (selectedSubfaixas.has(sf)) {
+          selectedSubfaixas.delete(sf);
+        } else {
+          selectedSubfaixas.add(sf);
+        }
+      }
       renderAll();
     });
   });
 
-  // Carrega apenas ao abrir a página pela primeira vez (e depois somente no botão "Atualizar Agora")
   fetchSheetData();
 </script>
 </body>
