@@ -500,8 +500,9 @@
     </div>
 
     <div class="subfaixa-tabs" id="multiTabs">
-      <button type="button" class="tab-btn active" data-mode="ALL">Todas as Odds</button>
-      <button type="button" class="tab-btn" data-mode="VALOR">⭐ Zona de Valor (1,21–1,50)</button>
+      <button type="button" class="tab-btn" data-mode="ALL">Todas as Odds</button>
+      <button type="button" class="tab-btn" data-preset-min="1.28" data-preset-max="1.50">⭐ 1,28 – 1,50</button>
+      <button type="button" class="tab-btn special-active" data-preset-min="1.38" data-preset-max="1.50">⭐ 1,38 – 1,50</button>
       <button type="button" class="tab-btn" data-sf="1.01-1.20">1,01 – 1,20</button>
       <button type="button" class="tab-btn" data-sf="1.21-1.30">1,21 – 1,30</button>
       <button type="button" class="tab-btn" data-sf="1.31-1.40">1,31 – 1,40</button>
@@ -512,16 +513,16 @@
     <div class="custom-range-row">
       <div class="custom-field">
         <label>Odd Inicial (ex.: 1,25)</label>
-        <input type="text" id="oddMinInput" placeholder="Ex.: 1,25" />
+        <input type="text" id="oddMinInput" placeholder="Ex.: 1,25" value="1,38" />
       </div>
       <div class="custom-field">
         <label>Odd Final (ex.: 1,42)</label>
-        <input type="text" id="oddMaxInput" placeholder="Ex.: 1,42" />
+        <input type="text" id="oddMaxInput" placeholder="Ex.: 1,42" value="1,50" />
       </div>
       <button type="button" class="btn-clear-range" id="btnClearCustom" onclick="clearCustomOddRange()">
         Limpar Faixa Manual
       </button>
-      <span class="active-range-badge" id="activeOddSummary">Filtro ativo: Todas as Odds</span>
+      <span class="active-range-badge" id="activeOddSummary">⭐ Filtro ativo: 1,38 – 1,50</span>
     </div>
   </div>
 
@@ -925,23 +926,37 @@
     return { total, greens, reds, winrate, avgOdd, beOdd, netProfit, invested, roi, maxDD, maxRedStreak };
   }
 
+  function isPresetActive(customRange, min, max) {
+    return customRange.active
+      && customRange.rawMin !== null && Math.abs(customRange.rawMin - min) < 0.0001
+      && customRange.rawMax !== null && Math.abs(customRange.rawMax - max) < 0.0001;
+  }
+
   function syncTabButtonsUI(customRange) {
-    const isValorSelected = ['1.21-1.30', '1.31-1.40', '1.41-1.50'].every(id => selectedSubfaixas.has(id)) && selectedSubfaixas.size === 3;
     const isAllSelected = !customRange.active && selectedSubfaixas.size === 0;
+    const preset128 = isPresetActive(customRange, 1.28, 1.50);
+    const preset138 = isPresetActive(customRange, 1.38, 1.50);
 
     document.querySelectorAll('#multiTabs .tab-btn').forEach(btn => {
       btn.classList.remove('active', 'special-active');
-      if (customRange.active) return;
 
       const mode = btn.dataset.mode;
       const sf = btn.dataset.sf;
+      const presetMin = parseFloat(btn.dataset.presetMin);
+      const presetMax = parseFloat(btn.dataset.presetMax);
+      if (!isNaN(presetMin) && isPresetActive(customRange, presetMin, presetMax)) {
+        btn.classList.add('special-active');
+        return;
+      }
+      if (customRange.active) return;
       if (mode === 'ALL' && isAllSelected) btn.classList.add('active');
-      if (mode === 'VALOR' && isValorSelected) btn.classList.add('special-active');
       if (sf && selectedSubfaixas.has(sf)) btn.classList.add('active');
     });
 
     const summaryBadge = document.getElementById('activeOddSummary');
-    if (customRange.active) {
+    if (preset128 || preset138) {
+      summaryBadge.textContent = `⭐ Filtro ativo: ${fmtOdd(customRange.rawMin)} – ${fmtOdd(customRange.rawMax)}`;
+    } else if (customRange.active) {
       const minTxt = customRange.rawMin !== null ? fmtOdd(customRange.rawMin) : 'Mín.';
       const maxTxt = customRange.rawMax !== null ? fmtOdd(customRange.rawMax) : 'Máx.';
       summaryBadge.textContent = `Faixa Manual: ${minTxt} até ${maxTxt}`;
@@ -1398,14 +1413,25 @@
     btn.addEventListener('click', () => {
       const mode = btn.dataset.mode;
       const sf = btn.dataset.sf;
+      const presetMin = parseFloat(btn.dataset.presetMin);
+      const presetMax = parseFloat(btn.dataset.presetMax);
+
+      if (!isNaN(presetMin) && !isNaN(presetMax)) {
+        // Botões ⭐ de faixa exata: preenchem a faixa manual com o preset.
+        // Clicar de novo no preset ativo limpa o filtro (Todas as Odds).
+        const alreadyActive = isPresetActive(getCustomOddRange(), presetMin, presetMax);
+        selectedSubfaixas.clear();
+        document.getElementById('oddMinInput').value = alreadyActive ? '' : fmtOdd(presetMin);
+        document.getElementById('oddMaxInput').value = alreadyActive ? '' : fmtOdd(presetMax);
+        renderAll();
+        return;
+      }
 
       document.getElementById('oddMinInput').value = '';
       document.getElementById('oddMaxInput').value = '';
 
       if (mode === 'ALL') {
         selectedSubfaixas.clear();
-      } else if (mode === 'VALOR') {
-        selectedSubfaixas = new Set(['1.21-1.30', '1.31-1.40', '1.41-1.50']);
       } else if (sf) {
         if (selectedSubfaixas.has(sf)) {
           selectedSubfaixas.delete(sf);
