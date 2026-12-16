@@ -760,48 +760,74 @@
     return '1.51+';
   }
 
-  function fetchSheetData() {
+  const SUPABASE_URL = 'https://ffmshzkuwdziooyeizkf.supabase.co';
+  const SUPABASE_ANON_KEY = 'COLOQUE_AQUI_SUA_PUBLISHABLE_KEY';
+
+  async function fetchSheetData() {
     const statusEl = document.getElementById('syncStatus');
     const textEl = document.getElementById('syncText');
     const alertEl = document.getElementById('errorAlert');
 
     statusEl.className = 'status-pill loading';
-    textEl.textContent = 'Carregando dados...';
+    textEl.textContent = 'Carregando Supabase...';
     alertEl.classList.remove('show');
 
-    const oldScript = document.getElementById('gviz-script');
-    if (oldScript) oldScript.remove();
-
-    window.google = window.google || {};
-    window.google.visualization = window.google.visualization || {};
-    window.google.visualization.Query = window.google.visualization.Query || {};
-    window.google.visualization.Query.setResponse = function(response) {
-      try {
-        if (!response || response.status === 'error') {
-          throw new Error('Não foi possível ler a planilha. Verifique se o compartilhamento está como "Qualquer pessoa com o link".');
+    try {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/matches?select=*&order=data_hora.desc`, {
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
         }
-        processGvizTable(response.table);
-        const now = new Date().toLocaleTimeString('pt-BR');
-        statusEl.className = 'status-pill';
-        textEl.textContent = `Atualizado às ${now} (${rawMatches.length} jogos)`;
-      } catch (err) {
-        statusEl.className = 'status-pill error';
-        textEl.textContent = 'Erro ao carregar';
-        alertEl.textContent = err.message;
-        alertEl.classList.add('show');
-      }
-    };
+      });
 
-    const script = document.createElement('script');
-    script.id = 'gviz-script';
-    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json&_=${Date.now()}`;
-    script.onerror = function() {
+      if (!response.ok) throw new Error('Erro ao buscar dados do Supabase');
+
+      const matches = await response.json();
+
+      const parsed = [];
+      matches.forEach((m, i) => {
+        const liga = (m.liga || '').trim();
+        const oddHT = parseFloat(m.odd_ht);
+        const golsHT = m.total_gols_ht;
+        if (!liga || !m.data_hora || isNaN(oddHT) || oddHT <= 1.0 || golsHT == null) return;
+
+        const dt = new Date(m.data_hora);
+        const isoDate = dt.toISOString().slice(0, 10);
+        const brDate = dt.toLocaleDateString('pt-BR');
+        const monthKey = isoDate.slice(0, 7);
+        const monthLabel = dt.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
+        parsed.push({
+          idx: i + 1,
+          liga,
+          isoDate,
+          brDate,
+          monthKey,
+          monthLabel,
+          casa: m.time_casa || '',
+          visitante: m.time_visitante || '',
+          golsHT: Number(golsHT),
+          isGreenColK: Number(golsHT) >= 1,
+          isGreenColO: (m.green_ht || '').toUpperCase() === 'GREEN',
+          oddHT,
+          subfaixa: getSubfaixaId(oddHT)
+        });
+      });
+
+      rawMatches = parsed;
+      populateDynamicFilters();
+      renderAll();
+
+      const now = new Date().toLocaleTimeString('pt-BR');
+      statusEl.className = 'status-pill';
+      textEl.textContent = `Supabase atualizado às ${now} (${rawMatches.length} jogos)`;
+    } catch (err) {
+      console.error(err);
       statusEl.className = 'status-pill error';
-      textEl.textContent = 'Falha de conexão';
-      alertEl.textContent = 'Erro de rede ao acessar o Google Sheets. Verifique sua conexão ou se a planilha está pública para leitura.';
+      textEl.textContent = 'Erro ao carregar';
+      alertEl.textContent = 'Erro ao buscar dados do Supabase. Verifique a chave e a conexão.';
       alertEl.classList.add('show');
-    };
-    document.body.appendChild(script);
+    }
   }
 
   function processGvizTable(table) {
