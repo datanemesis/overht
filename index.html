@@ -1,1475 +1,1531 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DATANEMESIS — Painel Over 0.5 HT</title>
+  <title>Analisador de Odds — 0x0, 0x1, 1x1, 2x0, 2x2 e 3x0 (HT/FT)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: { 850: '#131b2e' }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Fontes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
-    :root {
-      --bg-primary: #0b0f19;
-      --bg-card: #111827;
-      --bg-card-hover: #172033;
-      --bg-input: #1f2937;
-      --border: #1e293b;
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent: #3b82f6;
-      --accent-glow: rgba(59, 130, 246, 0.25);
-      --green: #10b981;
-      --green-bg: rgba(16, 185, 129, 0.14);
-      --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.14);
-      --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.14);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg-primary);
-      color: var(--text-primary);
-      line-height: 1.5;
-      padding: 20px;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-
-    .container { max-width: 1440px; margin: 0 auto; }
-
-    /* Header */
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px 24px;
-      margin-bottom: 20px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
     }
-    .brand h1 {
-      font-size: 1.45rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand h1 span.badge {
-      font-size: 0.72rem;
-      background: var(--accent-glow);
-      color: #60a5fa;
-      border: 1px solid rgba(96, 165, 250, 0.4);
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-    .brand p { color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px; }
-
-    .sync-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: var(--green-bg);
-      color: var(--green);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-    .status-pill.loading {
-      background: var(--amber-bg);
-      color: var(--amber);
-      border-color: rgba(245, 158, 11, 0.3);
-    }
-    .status-pill.error {
-      background: var(--red-bg);
-      color: var(--red);
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%; background: currentColor;
-    }
-
-    .nav-link {
-      background: rgba(16, 185, 129, 0.14);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      text-decoration: none;
-      transition: all 0.18s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      letter-spacing: 0.3px;
-    }
-    .nav-link:hover {
-      background: rgba(16, 185, 129, 0.25);
-      color: #6ee7b7;
-      transform: translateY(-1px);
-    }
-
-    button.btn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 15px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    button.btn:hover { background: #2563eb; transform: translateY(-1px); }
-    button.btn:active { transform: translateY(0); }
-
-    button.btn-export {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    button.btn-export:hover {
-      background: rgba(245, 158, 11, 0.28);
-      color: #fde68a;
-      transform: translateY(-1px);
-    }
-
-    /* Filters Bar */
-    .filters-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
-    }
-    .filter-group { display: flex; flex-direction: column; gap: 6px; }
-    .filter-group label {
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-secondary);
-    }
-    .filter-group select, .filter-group input {
-      background: var(--bg-input);
-      border: 1px solid #334155;
-      color: var(--text-primary);
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 0.88rem;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    .filter-group select:focus, .filter-group input:focus { border-color: var(--accent); }
-
-    /* Subfaixa Multi-Select & Custom Odd Range Box */
-    .odd-filter-panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .odd-panel-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .odd-panel-title {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-secondary);
-    }
-    .odd-panel-hint {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .subfaixa-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .tab-btn {
-      background: var(--bg-input);
-      color: var(--text-secondary);
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      user-select: none;
-    }
-    .tab-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
-    .tab-btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-      box-shadow: 0 4px 14px var(--accent-glow);
-    }
-    .tab-btn.special-active {
-      background: rgba(16, 185, 129, 0.2);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.55);
-    }
-
-    .custom-range-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 12px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(30, 41, 59, 0.85);
-    }
-    .custom-field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      min-width: 145px;
-    }
-    .custom-field label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-    .custom-field input {
-      background: var(--bg-input);
-      border: 1px solid #334155;
-      color: var(--text-primary);
-      border-radius: 8px;
-      padding: 8px 11px;
-      font-size: 0.86rem;
-      outline: none;
-      width: 150px;
-    }
-    .custom-field input:focus { border-color: var(--accent); }
-    .btn-clear-range {
-      background: transparent;
-      color: var(--text-secondary);
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-clear-range:hover {
-      color: var(--text-primary);
-      background: var(--bg-card-hover);
-    }
-    .active-range-badge {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #60a5fa;
-      background: var(--accent-glow);
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      padding: 6px 12px;
-      border-radius: 8px;
-    }
-
-    /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      transition: border-color 0.2s;
-    }
-    .kpi-card:hover { border-color: #334155; }
-    .kpi-label {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-secondary);
-      font-weight: 700;
-    }
-    .kpi-value {
-      font-size: 1.65rem;
-      font-weight: 800;
-      margin: 6px 0 4px;
-      letter-spacing: -0.5px;
-    }
-    .kpi-sub { font-size: 0.8rem; color: var(--text-muted); }
-
-    .pos { color: var(--green) !important; }
-    .neg { color: var(--red) !important; }
-    .neu { color: var(--text-primary) !important; }
-
-    /* Sections & Tables */
-    .section {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 22px;
-    }
-    .section-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .section-header h2 {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-    .section-header span {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-    }
-
-    .table-wrap { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-      white-space: nowrap;
-    }
-    thead th {
-      text-align: left;
-      padding: 11px 14px;
-      background: #0f172a;
-      color: var(--text-secondary);
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 1px solid var(--border);
-    }
-    thead th.num, tbody td.num, tfoot td.num { text-align: right; }
-    thead th.ctr, tbody td.ctr, tfoot td.ctr { text-align: center; }
-
-    tbody tr { border-bottom: 1px solid rgba(30, 41, 59, 0.7); transition: background 0.12s; }
-    tbody tr:hover { background: var(--bg-card-hover); }
-    tbody td { padding: 11px 14px; }
-    tfoot td {
-      padding: 12px 14px;
-      font-weight: 800;
-      background: #0f172a;
-      border-top: 2px solid #334155;
-    }
-
-    /* Charts Grid */
-    .charts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
-      gap: 20px;
-      margin-bottom: 22px;
-    }
-    .chart-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-    }
-    .chart-box h3 {
-      font-size: 0.96rem;
-      font-weight: 700;
-      margin-bottom: 14px;
-      color: var(--text-primary);
-    }
-    .canvas-holder { position: relative; height: 290px; width: 100%; }
-
-    .matrix-cell { font-weight: 600; font-size: 0.82rem; }
-
-    /* Alert Banner */
-    .alert-box {
-      display: none;
-      background: var(--red-bg);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      padding: 14px 18px;
-      border-radius: 10px;
-      margin-bottom: 18px;
-      font-size: 0.86rem;
-    }
-    .alert-box.show { display: block; }
-
-    @media (max-width: 640px) {
-      .charts-grid { grid-template-columns: 1fr; }
-      body { padding: 12px; }
-      .custom-field input { width: 100%; }
-    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
   </style>
 </head>
-<body>
-<div class="container">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen antialiased">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm"></div>
+
   <!-- Header -->
-  <div class="header">
-    <div class="brand">
-      <h1>DATANEMESIS • OVER 0.5 HT <span class="badge">Google Sheets</span></h1>
-      <p>Análise Diária, Mensal e por Subfaixa de Odds (Coluna K ≥ 1 gol HT • Coluna V Odd HT)</p>
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+          <i data-lucide="trending-up" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">
+            Analisador de Odds <span class="text-emerald-500">0x0, 0x1, 1x1, 2x0, 2x2 &amp; 3x0</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+            Automação HT/FT • Sincronização direta com Supabase
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Badge de status da fonte -->
+        <div id="dataSourceBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+          <span class="w-2 h-2 rounded-full bg-current animate-pulse"></span>
+          <span>Carregando...</span>
+        </div>
+
+        <!-- Link OVER HT -->
+        <a
+          href="https://datanemesis.github.io/overht/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition"
+        >
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>OVER HT</span>
+        </a>
+
+        <!-- Botão Exportar CSV -->
+        <button
+          onclick="exportSummaryCSV()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 transition cursor-pointer"
+        >
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Exportar CSV</span>
+        </button>
+
+        <!-- Botão Atualizar Dados -->
+        <button
+          id="syncBtn"
+          onclick="fetchFromSupabase(false)"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer shadow-sm"
+        >
+          <i id="syncIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Atualizar Dados</span>
+        </button>
+      </div>
     </div>
-    <div class="sync-controls">
-      <a href="https://datanemesis.github.io/analise2t/" target="_blank" rel="noopener noreferrer" class="nav-link">
-        ANÁLISE 2T ↗
-      </a>
-      <button type="button" class="btn-export" id="btnExport" onclick="exportAnalysisSpreadsheet()">
-        ⬇ Baixar Planilha
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- Alerta de Erro (se houver) -->
+    <div id="privateSheetAlert" class="hidden p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+        <span id="privateSheetAlertText">Não foi possível conectar ao Supabase. Exibindo dados de demonstração.</span>
+      </div>
+      <button onclick="document.getElementById('privateSheetAlert').classList.add('hidden')" class="text-rose-400 hover:text-rose-300">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-      <div id="syncStatus" class="status-pill loading">
-        <span class="dot"></span>
-        <span id="syncText">Carregando dados...</span>
+    </div>
+
+    <!-- Barra de Filtros Globais -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div>
+          <label for="stakeInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Stake Fixa (R$)</label>
+          <input
+            id="stakeInput"
+            type="number"
+            min="1"
+            step="50"
+            value="1000"
+            oninput="recalculateAll()"
+            class="w-full px-3 py-2 rounded-xl text-sm font-mono font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          />
+        </div>
+
+        <div>
+          <label for="ruleSelect" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Regra de Green</label>
+          <select
+            id="ruleSelect"
+            onchange="recalculateAll()"
+            class="w-full px-3 py-2 rounded-xl text-sm font-medium bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          >
+            <option value="over05_2t" selected>≥ 1 gol no 2T (Over 0.5 2T)</option>
+            <option value="exact1_2t">Exatamente 1 gol no 2T</option>
+            <option value="green_ft">Coluna green_ft (Banco)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="leagueFilter" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Liga</label>
+          <select
+            id="leagueFilter"
+            onchange="recalculateAll()"
+            class="w-full px-3 py-2 rounded-xl text-sm font-medium bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          >
+            <option value="ALL">Todas as Ligas</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="dateFilter" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Data</label>
+          <select
+            id="dateFilter"
+            onchange="recalculateAll()"
+            class="w-full px-3 py-2 rounded-xl text-sm font-medium bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          >
+            <option value="ALL">Todas as Datas</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            onclick="applyDefaultOddRanges()"
+            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer"
+          >
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Odds Padrão</span>
+          </button>
+        </div>
       </div>
-      <button type="button" class="btn" id="btnRefresh" onclick="fetchSheetData()">↻ Atualizar Agora</button>
-    </div>
-  </div>
+    </section>
 
-  <div id="errorAlert" class="alert-box"></div>
+    <!-- Cards de Resumo (KPIs) -->
+    <section class="space-y-4">
+      <!-- Linha 1: Cards Individuais dos 6 Placares HT -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
 
-  <!-- Global Filters -->
-  <div class="filters-bar">
-    <div class="filter-group">
-      <label>Stake Fixa por Entrada (R$)</label>
-      <input type="number" id="stakeInput" value="1000" min="1" step="50" />
-    </div>
-    <div class="filter-group">
-      <label>Mês / Ano (Coluna C)</label>
-      <select id="monthSelect">
-        <option value="ALL">Todos os Meses</option>
-      </select>
-    </div>
-    <div class="filter-group">
-      <label>Competição / Liga (Coluna B)</label>
-      <select id="leagueSelect">
-        <option value="ALL">Todas as Ligas</option>
-      </select>
-    </div>
-    <div class="filter-group">
-      <label>Regra de Green HT</label>
-      <select id="greenRuleSelect">
-        <option value="COL_K" selected>Coluna K (Total Gols HT ≥ 1)</option>
-        <option value="COL_O">Coluna O (Status GREEN)</option>
-      </select>
-    </div>
-  </div>
+        <!-- KPI 0x0 -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro 0x0</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-sky-500/10 text-sky-400 border border-sky-500/20">HT 0x0</span>
+            </div>
+            <div id="kpiProfit0x0" class="mt-2 text-xl xl:text-2xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="kpiRecord0x0">0G • 0R (0)</span>
+              <span id="kpiWinrate0x0" class="font-semibold">0%</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+            <div>
+              <span class="text-slate-400 block">Reds Seg.</span>
+              <span id="kpiMaxRedStreak0x0" class="font-mono font-bold text-rose-500">0 reds</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Drawdown</span>
+              <span id="kpiMaxDrawdown0x0" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
 
-  <!-- Multi-Subfaixa Selector + Custom Odd Range -->
-  <div class="odd-filter-panel">
-    <div class="odd-panel-top">
-      <span class="odd-panel-title">Seleção Múltipla de Subfaixas e Faixa Manual de Odds</span>
-      <span class="odd-panel-hint">Clique em várias subfaixas para somá-las (ex.: 1,31–1,40 + 1,41–1,50) ou digite uma faixa exata abaixo</span>
-    </div>
+        <!-- KPI 0x1 -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro 0x1</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">HT 0x1</span>
+            </div>
+            <div id="kpiProfit0x1" class="mt-2 text-xl xl:text-2xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="kpiRecord0x1">0G • 0R (0)</span>
+              <span id="kpiWinrate0x1" class="font-semibold">0%</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+            <div>
+              <span class="text-slate-400 block">Reds Seg.</span>
+              <span id="kpiMaxRedStreak0x1" class="font-mono font-bold text-rose-500">0 reds</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Drawdown</span>
+              <span id="kpiMaxDrawdown0x1" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
 
-    <div class="subfaixa-tabs" id="multiTabs">
-      <button type="button" class="tab-btn" data-mode="ALL">Todas as Odds</button>
-      <button type="button" class="tab-btn" data-preset-min="1.28" data-preset-max="1.50">⭐ 1,28 – 1,50</button>
-      <button type="button" class="tab-btn special-active" data-preset-min="1.38" data-preset-max="1.50">⭐ 1,38 – 1,50</button>
-      <button type="button" class="tab-btn" data-sf="1.01-1.20">1,01 – 1,20</button>
-      <button type="button" class="tab-btn" data-sf="1.21-1.30">1,21 – 1,30</button>
-      <button type="button" class="tab-btn" data-sf="1.31-1.40">1,31 – 1,40</button>
-      <button type="button" class="tab-btn" data-sf="1.41-1.50">1,41 – 1,50</button>
-      <button type="button" class="tab-btn" data-sf="1.51+">1,51+</button>
-    </div>
+        <!-- KPI 1x1 -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro 1x1</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20">HT 1x1</span>
+            </div>
+            <div id="kpiProfit1x1" class="mt-2 text-xl xl:text-2xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="kpiRecord1x1">0G • 0R (0)</span>
+              <span id="kpiWinrate1x1" class="font-semibold">0%</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+            <div>
+              <span class="text-slate-400 block">Reds Seg.</span>
+              <span id="kpiMaxRedStreak1x1" class="font-mono font-bold text-rose-500">0 reds</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Drawdown</span>
+              <span id="kpiMaxDrawdown1x1" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
 
-    <div class="custom-range-row">
-      <div class="custom-field">
-        <label>Odd Inicial (ex.: 1,25)</label>
-        <input type="text" id="oddMinInput" placeholder="Ex.: 1,25" value="1,38" />
+        <!-- KPI 2x0 -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro 2x0</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">HT 2x0</span>
+            </div>
+            <div id="kpiProfit2x0" class="mt-2 text-xl xl:text-2xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="kpiRecord2x0">0G • 0R (0)</span>
+              <span id="kpiWinrate2x0" class="font-semibold">0%</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+            <div>
+              <span class="text-slate-400 block">Reds Seg.</span>
+              <span id="kpiMaxRedStreak2x0" class="font-mono font-bold text-rose-500">0 reds</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Drawdown</span>
+              <span id="kpiMaxDrawdown2x0" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 2x2 -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro 2x2</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-teal-500/10 text-teal-400 border border-teal-500/20">HT 2x2</span>
+            </div>
+            <div id="kpiProfit2x2" class="mt-2 text-xl xl:text-2xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="kpiRecord2x2">0G • 0R (0)</span>
+              <span id="kpiWinrate2x2" class="font-semibold">0%</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+            <div>
+              <span class="text-slate-400 block">Reds Seg.</span>
+              <span id="kpiMaxRedStreak2x2" class="font-mono font-bold text-rose-500">0 reds</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Drawdown</span>
+              <span id="kpiMaxDrawdown2x2" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 3x0 -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro 3x0</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20">HT 3x0</span>
+            </div>
+            <div id="kpiProfit3x0" class="mt-2 text-xl xl:text-2xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="kpiRecord3x0">0G • 0R (0)</span>
+              <span id="kpiWinrate3x0" class="font-semibold">0%</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+            <div>
+              <span class="text-slate-400 block">Reds Seg.</span>
+              <span id="kpiMaxRedStreak3x0" class="font-mono font-bold text-rose-500">0 reds</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Drawdown</span>
+              <span id="kpiMaxDrawdown3x0" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
       </div>
-      <div class="custom-field">
-        <label>Odd Final (ex.: 1,42)</label>
-        <input type="text" id="oddMaxInput" placeholder="Ex.: 1,42" value="1,50" />
+
+      <!-- Linha 2: Cards Consolidados -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-slate-900/90 border border-emerald-500/30 dark:border-emerald-500/25 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Combinado Geral</span>
+              <span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">0x0 + 0x1 + 1x1 + 2x0 + 2x2 + 3x0</span>
+            </div>
+            <div id="kpiProfitTotal" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-emerald-500">R$ 0,00</div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span id="kpiRecordTotal">0 Greens • 0 Reds</span>
+              <span id="kpiOddRangeLabel" class="font-mono">Faixas individuais (6 métodos)</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span class="text-slate-400 block">Reds Seguidos (Geral)</span>
+              <span id="kpiMaxRedStreakTotal" class="font-mono font-bold text-rose-500">0 reds</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Drawdown Combinado</span>
+              <span id="kpiMaxDrawdownTotal" class="font-mono font-bold text-amber-500">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/90 border border-sky-500/30 dark:border-sky-500/25 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Assertividade &amp; ROI Geral</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-sky-500/10 text-sky-400 border border-sky-500/20">Combinado</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-4">
+              <span id="kpiWinrateTotal" class="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-sky-400">0,0%</span>
+              <span id="kpiRoiTotal" class="text-lg font-bold font-mono text-emerald-500">ROI: 0,0%</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span id="kpiVolumeTotal">Volume: R$ 0,00</span>
+              <span id="kpiAvgOddTotal" class="font-mono">Odd Média: 0,00</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-400 flex items-center justify-between">
+            <span>Base de Cálculo: Ordem Cronológica</span>
+            <span id="kpiGamesTotal" class="font-mono font-bold text-slate-200">0 entradas</span>
+          </div>
+        </div>
       </div>
-      <button type="button" class="btn-clear-range" id="btnClearCustom" onclick="clearCustomOddRange()">
-        Limpar Faixa Manual
-      </button>
-      <span class="active-range-badge" id="activeOddSummary">⭐ Filtro ativo: 1,38 – 1,50</span>
-    </div>
-  </div>
+    </section>
 
-  <!-- KPI Summary Cards -->
-  <div class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-label">Total de Entradas</div>
-      <div class="kpi-value neu" id="kpiTotal">0</div>
-      <div class="kpi-sub" id="kpiGreensReds">0 Greens • 0 Reds</div>
+    <!-- Dica de Interação -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 px-1">
+      <div class="flex items-center gap-1.5">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+        <span id="activeRuleBadge">Regra ativa: <strong>HT 0x0, 0x1, 1x1, 2x0, 2x2 ou 3x0 + ≥ 1 gol no 2T (Over 0.5 2T) = GREEN</strong>. Clique em uma Odd para ver os jogos.</span>
+      </div>
+      <div id="rowsProcessedInfo" class="font-mono">0 jogos lidos</div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Winrate Over 0.5 HT</div>
-      <div class="kpi-value neu" id="kpiWinrate">0,00%</div>
-      <div class="kpi-sub" id="kpiBreakeven">Odd Breakeven: 0,00 | Média: 0,00</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Lucro Líquido</div>
-      <div class="kpi-value neu" id="kpiProfit">R$ 0,00</div>
-      <div class="kpi-sub" id="kpiInvested">Volume investido: R$ 0,00</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">ROI sobre Volume</div>
-      <div class="kpi-value neu" id="kpiRoi">0,00%</div>
-      <div class="kpi-sub" id="kpiAvgDay">Média/Dia: R$ 0,00</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Maior Drawdown</div>
-      <div class="kpi-value neg" id="kpiDrawdown">R$ 0,00</div>
-      <div class="kpi-sub" id="kpiStreaks">Máx. Reds Seguidos: 0</div>
-    </div>
-  </div>
 
-  <!-- Charts -->
-  <div class="charts-grid">
-    <div class="chart-box">
-      <h3>Evolução do Lucro Acumulado (R$)</h3>
-      <div class="canvas-holder">
-        <canvas id="equityChart"></canvas>
+    <!-- Tabelas Individuais dos 6 Placares HT -->
+    <section id="oddTablesContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <!-- Renderizadas via JS com faixas independentes -->
+    </section>
+
+    <!-- Gráfico Comparativo de Lucro por Odd -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-bold">Desempenho Financeiro por Odd (0x0 vs 0x1 vs 1x1 vs 2x0 vs 2x2 vs 3x0)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Comparação do lucro líquido em reais por faixa de cotação FT</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="chartBarBtn" onclick="setChartMode('bar')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer">Barras</button>
+          <button id="chartLineBtn" onclick="setChartMode('line')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Linhas</button>
+        </div>
+      </div>
+      <div class="relative h-80 w-full">
+        <canvas id="comparisonChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Gráfico de Evolução do Lucro por Data -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-bold flex items-center gap-2">
+            <span>Evolução do Lucro por Data (Curva de Capital)</span>
+            <span class="px-2 py-0.5 text-[11px] font-mono rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Dia a Dia</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Passe o mouse em qualquer bolinha para ver os jogos e o lucro/prejuízo do dia (filtra pelas séries ativas na legenda)</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="evoCumBtn" onclick="setEvolutionMode('cumulative')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer">Evolução Acumulada (R$)</button>
+          <button id="evoDailyBtn" onclick="setEvolutionMode('daily')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Resultado por Dia (R$)</button>
+        </div>
+      </div>
+      <div class="relative h-80 w-full">
+        <canvas id="dailyEvolutionChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Tabela Mensal Individual & Combinado (com Olho para Ocultar/Somar) -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Lucro Mensal Individual &amp; Combinado</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Clique no ícone de olho para ocultar/exibir um método da soma • Clique em qualquer mês para abrir o modal dia a dia</p>
+          </div>
+        </div>
+        <span id="monthlyCountBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300">0 meses analisados</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th class="py-3 px-4">Mês / Ano</th>
+              <th class="py-3 px-3 text-right text-sky-400">
+                <button onclick="toggleMonthlyMethod('0x0')" id="monthToggleBtn0x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 0x0">
+                  <span>Lucro 0x0</span>
+                  <i id="monthEyeIcon0x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-indigo-400">
+                <button onclick="toggleMonthlyMethod('0x1')" id="monthToggleBtn0x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 0x1">
+                  <span>Lucro 0x1</span>
+                  <i id="monthEyeIcon0x1" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-purple-400">
+                <button onclick="toggleMonthlyMethod('1x1')" id="monthToggleBtn1x1" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 1x1">
+                  <span>Lucro 1x1</span>
+                  <i id="monthEyeIcon1x1" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-amber-400">
+                <button onclick="toggleMonthlyMethod('2x0')" id="monthToggleBtn2x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 2x0">
+                  <span>Lucro 2x0</span>
+                  <i id="monthEyeIcon2x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-teal-400">
+                <button onclick="toggleMonthlyMethod('2x2')" id="monthToggleBtn2x2" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 2x2">
+                  <span>Lucro 2x2</span>
+                  <i id="monthEyeIcon2x2" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-right text-rose-400">
+                <button onclick="toggleMonthlyMethod('3x0')" id="monthToggleBtn3x0" class="inline-flex items-center justify-end gap-1 hover:opacity-80 cursor-pointer" title="Ocultar/Mostrar 3x0">
+                  <span>Lucro 3x0</span>
+                  <i id="monthEyeIcon3x0" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </th>
+              <th class="py-3 px-3 text-center">Entradas (G / R)</th>
+              <th class="py-3 px-3 text-center">Acerto</th>
+              <th class="py-3 px-4 text-right text-emerald-400">Lucro Combinado</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums"></tbody>
+          <tfoot>
+            <tr class="border-t-2 border-slate-300 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-850 font-mono font-bold text-xs sm:text-sm">
+              <td class="py-3.5 px-4">TOTAL GERAL</td>
+              <td id="monthFoot0x0" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFoot0x1" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFoot1x1" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFoot2x0" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFoot2x2" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFoot3x0" class="py-3.5 px-3 text-right text-emerald-500">R$ 0,00</td>
+              <td id="monthFootGR" class="py-3.5 px-3 text-center text-slate-300">0 (0G / 0R)</td>
+              <td id="monthFootWR" class="py-3.5 px-3 text-center text-slate-300">0,0%</td>
+              <td id="monthFootTotal" class="py-3.5 px-4 text-right text-emerald-500">R$ 0,00</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Jogos por Odd -->
+  <div id="matchesModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="matchesModalTitle" class="text-base font-bold">Partidas da Odd</h3>
+          <p id="matchesModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Listagem detalhada das entradas</p>
+        </div>
+        <button onclick="closeMatchesModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="overflow-auto flex-1 p-4">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-500 dark:text-slate-400">
+              <th class="py-2 px-2">Data</th>
+              <th class="py-2 px-2">Liga</th>
+              <th class="py-2 px-2">Partida</th>
+              <th class="py-2 px-2 text-center">HT→FT</th>
+              <th class="py-2 px-2 text-center">Status</th>
+              <th class="py-2 px-2 text-right">Lucro</th>
+            </tr>
+          </thead>
+          <tbody id="matchesModalBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono"></tbody>
+        </table>
       </div>
     </div>
-    <div class="chart-box">
-      <h3>Lucro Diário (R$) — Filtro Selecionado</h3>
-      <div class="canvas-holder">
-        <canvas id="dailyChart"></canvas>
+  </div>
+
+  <!-- Modal: Detalhamento Dia a Dia do Mês -->
+  <div id="dailyMonthModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-6xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="dailyModalTitle" class="text-base font-bold">Lucro Dia a Dia</h3>
+          <p id="dailyModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Desempenho diário individual (0x0, 0x1, 1x1, 2x0, 2x2, 3x0) e combinado dentro das faixas selecionadas
+          </p>
+        </div>
+        <button onclick="closeDailyMonthModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-500 dark:text-slate-400">
+              <th class="py-3 px-4">Data</th>
+              <th class="py-3 px-3 text-right text-sky-400">0x0</th>
+              <th class="py-3 px-3 text-right text-indigo-400">0x1</th>
+              <th class="py-3 px-3 text-right text-purple-400">1x1</th>
+              <th class="py-3 px-3 text-right text-amber-400">2x0</th>
+              <th class="py-3 px-3 text-right text-teal-400">2x2</th>
+              <th class="py-3 px-3 text-right text-rose-400">3x0</th>
+              <th class="py-3 px-3 text-center">Entradas</th>
+              <th class="py-3 px-3 text-center">Acerto</th>
+              <th class="py-3 px-3 text-right text-emerald-400">Lucro Dia</th>
+              <th class="py-3 px-4 text-right text-emerald-300">Acumulado</th>
+            </tr>
+          </thead>
+          <tbody id="dailyModalTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums"></tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <!-- Table 1: Breakdown by Odd Sub-ranges -->
-  <div class="section">
-    <div class="section-header">
-      <h2>1. Desempenho por Subfaixa de Odds (Respeita Filtros de Mês e Liga)</h2>
-      <span>Clique em uma subfaixa para adicionar ou remover da seleção múltipla</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Subfaixa de Odd</th>
-            <th class="ctr">Jogos</th>
-            <th class="ctr">Greens</th>
-            <th class="ctr">Reds</th>
-            <th class="ctr">Winrate</th>
-            <th class="ctr">Odd Média</th>
-            <th class="ctr">Odd Breakeven</th>
-            <th class="num">Lucro Líquido (R$)</th>
-            <th class="num">ROI</th>
-            <th class="ctr">Máx. Reds Seg.</th>
-            <th class="num">Drawdown Máx.</th>
-          </tr>
-        </thead>
-        <tbody id="subfaixaTableBody"></tbody>
-        <tfoot id="subfaixaTableFoot"></tfoot>
-      </table>
-    </div>
-  </div>
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO SUPABASE E CONSTANTES
+    // =========================================================================
+    const SUPABASE_URL = 'https://ffmshzkuwdziooyeizkf.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_-Honu7CbxSmv_G7IZ_ff3A_NxH5xQL6';
 
-  <!-- Table 2: Monthly Summary + Matrix by Subfaixa -->
-  <div class="section">
-    <div class="section-header">
-      <h2>2. Lucro Mensal — Geral e Aberto por Subfaixa de Odd</h2>
-      <span id="monthlySubtitle">Agrupado pela data da Coluna C (MM/DD/AAAA)</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Mês / Ano</th>
-            <th class="ctr">Jogos</th>
-            <th class="ctr">Greens</th>
-            <th class="ctr">Reds</th>
-            <th class="ctr">Winrate</th>
-            <th class="num">1,01–1,20</th>
-            <th class="num">1,21–1,30</th>
-            <th class="num">1,31–1,40</th>
-            <th class="num">1,41–1,50</th>
-            <th class="num">1,51+</th>
-            <th class="num">Lucro Total (Filtro)</th>
-            <th class="num">ROI (Filtro)</th>
-          </tr>
-        </thead>
-        <tbody id="monthlyTableBody"></tbody>
-        <tfoot id="monthlyTableFoot"></tfoot>
-      </table>
-    </div>
-  </div>
-
-  <!-- Table 3: Daily Summary -->
-  <div class="section">
-    <div class="section-header">
-      <h2>3. Lucro Diário Detalhado</h2>
-      <span id="dailySubtitle">Mostrando todos os dias com entradas na seleção atual</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Data</th>
-            <th class="ctr">Jogos</th>
-            <th class="ctr">Greens</th>
-            <th class="ctr">Reds</th>
-            <th class="ctr">Winrate</th>
-            <th class="ctr">Odd Média</th>
-            <th class="num">Lucro do Dia (R$)</th>
-            <th class="num">ROI do Dia</th>
-            <th class="num">Acumulado (R$)</th>
-          </tr>
-        </thead>
-        <tbody id="dailyTableBody"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<script>
-  const SHEET_ID = '1c91AIN8duPUsf3UC6Htupn3i25P-x-fRKe7_P8D8KME';
-  const GID = '109041993';
-  const MONTHS_PT = [
-    'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
-    'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
-  ];
-
-  const SUBFAIXAS = [
-    { id: '1.01-1.20', label: '1,01 a 1,20', min: 1.01, max: 1.2099 },
-    { id: '1.21-1.30', label: '1,21 a 1,30', min: 1.21, max: 1.3099 },
-    { id: '1.31-1.40', label: '1,31 a 1,40', min: 1.31, max: 1.4099 },
-    { id: '1.41-1.50', label: '1,41 a 1,50', min: 1.41, max: 1.5099 },
-    { id: '1.51+',     label: '1,51 ou maior', min: 1.51, max: 999.0 }
-  ];
-
-  let rawMatches = [];
-  let selectedSubfaixas = new Set();
-  let equityChartInstance = null;
-  let dailyChartInstance = null;
-
-  const fmtBRL = (v) => {
-    const sign = v < -0.004 ? '-' : '';
-    const abs = Math.abs(v);
-    return sign + 'R$ ' + abs.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-  const fmtPct = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
-  const fmtOdd = (v) => v > 0 ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
-  const fmtCsvNum = (v, dec = 2) => Number(v || 0).toFixed(dec).replace('.', ',');
-
-  function parseNumber(val) {
-    if (val === null || val === undefined || String(val).trim() === '') return NaN;
-    if (typeof val === 'number') return val;
-    const cleaned = String(val).replace(/R\$|\s/g, '').replace(',', '.');
-    const num = parseFloat(cleaned);
-    return isNaN(num) ? NaN : num;
-  }
-
-  function getCustomOddRange() {
-    const minVal = parseNumber(document.getElementById('oddMinInput').value);
-    const maxVal = parseNumber(document.getElementById('oddMaxInput').value);
-    const hasMin = !isNaN(minVal) && minVal > 0;
-    const hasMax = !isNaN(maxVal) && maxVal > 0;
-    return {
-      active: hasMin || hasMax,
-      min: hasMin ? minVal : -Infinity,
-      max: hasMax ? maxVal : Infinity,
-      rawMin: hasMin ? minVal : null,
-      rawMax: hasMax ? maxVal : null
+    const SCORE_CONFIG = {
+      '0x0': { label: 'Jogos 0x0', color: 'sky',    hex: '#0ea5e9', defaultMin: 1.01, defaultMax: 1.24 },
+      '0x1': { label: 'Jogos 0x1', color: 'indigo', hex: '#6366f1', defaultMin: 1.01, defaultMax: 1.22 },
+      '1x1': { label: 'Jogos 1x1', color: 'purple', hex: '#a855f7', defaultMin: 1.01, defaultMax: 1.22 },
+      '2x0': { label: 'Jogos 2x0', color: 'amber',  hex: '#f59e0b', defaultMin: 1.01, defaultMax: 1.40 },
+      '2x2': { label: 'Jogos 2x2', color: 'teal',   hex: '#14b8a6', defaultMin: 1.01, defaultMax: 1.19 },
+      '3x0': { label: 'Jogos 3x0', color: 'rose',   hex: '#f43f5e', defaultMin: 1.01, defaultMax: 1.19 }
     };
-  }
+    const SCORE_TYPES = ['0x0', '0x1', '1x1', '2x0', '2x2', '3x0'];
+    const MONTH_NAMES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-  function clearCustomOddRange() {
-    document.getElementById('oddMinInput').value = '';
-    document.getElementById('oddMaxInput').value = '';
-    renderAll();
-  }
+    // Estado global
+    let allParsedMatches = [];
+    let summaries = { '0x0': [], '0x1': [], '1x1': [], '2x0': [], '2x2': [], '3x0': [] };
+    let currentMonthlyBuckets = new Map();
+    let hiddenMonthlyMethods = new Set();
+    let chartMode = 'bar';
+    let evolutionMode = 'cumulative';
+    let comparisonChartInstance = null;
+    let dailyEvolutionChartInstance = null;
+    let currentEvolutionDays = [];
 
-  function parseDateColC(cell) {
-    if (!cell) return null;
-    const raw = (cell.f || cell.v || '').toString().trim();
-
-    const gvizMatch = String(cell.v || '').match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})/);
-    if (gvizMatch) {
-      const year = parseInt(gvizMatch[1], 10);
-      const monthIdx = parseInt(gvizMatch[2], 10);
-      const day = parseInt(gvizMatch[3], 10);
-      return buildDateObj(year, monthIdx + 1, day);
+    // =========================================================================
+    // UTILITÁRIOS DE FORMATAÇÃO
+    // =========================================================================
+    function formatCurrencyBR(val) {
+      const sign = val < -0.004 ? '-' : '';
+      const abs = Math.abs(val);
+      return `${sign}R$ ${abs.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
-    const slashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (slashMatch) {
-      const month = parseInt(slashMatch[1], 10);
-      const day = parseInt(slashMatch[2], 10);
-      const year = parseInt(slashMatch[3], 10);
-      return buildDateObj(year, month, day);
+    function formatOddBR(val) {
+      return Number(val || 0).toFixed(2).replace('.', ',');
     }
 
-    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (isoMatch) {
-      return buildDateObj(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10), parseInt(isoMatch[3], 10));
+    function parseNumberBR(val) {
+      if (val === null || val === undefined || String(val).trim() === '') return NaN;
+      if (typeof val === 'number') return val;
+      return parseFloat(String(val).replace(/R\$|\s/g, '').replace(',', '.'));
     }
-    return null;
-  }
 
-  function buildDateObj(year, month, day) {
-    const mm = String(month).padStart(2, '0');
-    const dd = String(day).padStart(2, '0');
-    return {
-      isoDate: `${year}-${mm}-${dd}`,
-      brDate: `${dd}/${mm}/${year}`,
-      monthKey: `${year}-${mm}`,
-      monthLabel: `${MONTHS_PT[month - 1]} ${year}`
-    };
-  }
-
-  function getSubfaixaId(odd) {
-    for (const sf of SUBFAIXAS) {
-      if (odd >= sf.min && odd <= sf.max) return sf.id;
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
-    return '1.51+';
-  }
 
-  const SUPABASE_URL = 'https://ffmshzkuwdziooyeizkf.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_-Honu7CbxSmv_G7IZ_ff3A_NxH5xQL6';
+    function applyProfitColor(el, val) {
+      el.classList.remove('text-emerald-500', 'text-emerald-400', 'text-rose-500', 'text-rose-400', 'text-slate-400');
+      if (val > 0.001) el.classList.add('text-emerald-500');
+      else if (val < -0.001) el.classList.add('text-rose-500');
+      else el.classList.add('text-slate-400');
+    }
 
-  async function fetchSheetData() {
-    const statusEl = document.getElementById('syncStatus');
-    const textEl = document.getElementById('syncText');
-    const alertEl = document.getElementById('errorAlert');
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-950 border-emerald-500/40 text-emerald-300',
+        error: 'bg-rose-950 border-rose-500/40 text-rose-300',
+        info: 'bg-slate-900 border-sky-500/40 text-sky-300'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border text-xs font-semibold shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
 
-    statusEl.className = 'status-pill loading';
-    textEl.textContent = 'Carregando Supabase...';
-    alertEl.classList.remove('show');
+    function updateDataSourceBadge(state, text) {
+      const badge = document.getElementById('dataSourceBadge');
+      const classes = {
+        live: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+        loading: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+        demo: 'bg-slate-500/10 text-slate-300 border-slate-500/30'
+      };
+      badge.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${classes[state] || classes.demo}`;
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-current ${state === 'loading' ? 'animate-pulse' : ''}"></span><span>${escapeHtml(text)}</span>`;
+    }
 
-    try {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/matches?select=*&order=data_hora.desc`, {
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+    function setSyncLoading(loading) {
+      const icon = document.getElementById('syncIcon');
+      const btn = document.getElementById('syncBtn');
+      if (loading) {
+        icon.classList.add('animate-spin');
+        btn.disabled = true;
+      } else {
+        icon.classList.remove('animate-spin');
+        btn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // CONSTRUÇÃO DINÂMICA DAS 6 TABELAS DE ODDS
+    // =========================================================================
+    function renderOddTableSkeletons() {
+      const container = document.getElementById('oddTablesContainer');
+      const colorDotMap = {
+        sky: 'bg-sky-500', indigo: 'bg-indigo-500', purple: 'bg-purple-500',
+        amber: 'bg-amber-500', teal: 'bg-teal-500', rose: 'bg-rose-500'
+      };
+      container.innerHTML = SCORE_TYPES.map(type => {
+        const cfg = SCORE_CONFIG[type];
+        return `
+          <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 bg-slate-100/80 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full ${colorDotMap[cfg.color]}"></span>
+                  <h2 class="text-base font-bold tracking-tight">${cfg.label}</h2>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">HT</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Lucro ${type}</span>
+                  <span id="headerProfit${type}" class="font-mono font-extrabold text-sm text-emerald-500">R$ 0,00</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800 text-xs">
+                <span class="font-medium text-slate-500 dark:text-slate-400 shrink-0">Faixa Odd:</span>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    id="minOdd${type}"
+                    type="number"
+                    step="0.01"
+                    min="1.01"
+                    max="5.00"
+                    value="${cfg.defaultMin.toFixed(2)}"
+                    oninput="recalculateAll()"
+                    aria-label="Odd Mínima ${type}"
+                    class="w-20 px-2 py-1 text-xs font-mono font-semibold text-center rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                  />
+                  <span class="text-slate-400">até</span>
+                  <input
+                    id="maxOdd${type}"
+                    type="number"
+                    step="0.01"
+                    min="1.01"
+                    max="5.00"
+                    value="${cfg.defaultMax.toFixed(2)}"
+                    oninput="recalculateAll()"
+                    aria-label="Odd Máxima ${type}"
+                    class="w-20 px-2 py-1 text-xs font-mono font-semibold text-center rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="overflow-x-auto flex-1 max-h-96 overflow-y-auto">
+              <table class="w-full text-xs sm:text-sm text-left border-collapse">
+                <thead class="sticky top-0 z-10">
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900">
+                    <th class="py-2.5 px-4">Odd</th>
+                    <th class="py-2.5 px-3 text-center text-emerald-500">Green</th>
+                    <th class="py-2.5 px-3 text-center text-rose-500">Red</th>
+                    <th class="py-2.5 px-3 text-center">Jogos</th>
+                    <th class="py-2.5 px-4 text-right">Lucro (R$)</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody${type}" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums"></tbody>
+                <tfoot class="sticky bottom-0">
+                  <tr class="border-t-2 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-850 font-mono font-bold text-xs sm:text-sm">
+                    <td class="py-2.5 px-4">TOTAL</td>
+                    <td id="footGreen${type}" class="py-2.5 px-3 text-center text-emerald-500">0</td>
+                    <td id="footRed${type}" class="py-2.5 px-3 text-center text-rose-500">0</td>
+                    <td id="footGames${type}" class="py-2.5 px-3 text-center">0</td>
+                    <td id="footProfit${type}" class="py-2.5 px-4 text-right text-emerald-500">R$ 0,00</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function applyDefaultOddRanges() {
+      SCORE_TYPES.forEach(type => {
+        document.getElementById(`minOdd${type}`).value = SCORE_CONFIG[type].defaultMin.toFixed(2);
+        document.getElementById(`maxOdd${type}`).value = SCORE_CONFIG[type].defaultMax.toFixed(2);
+      });
+      recalculateAll();
+      showToast('Faixas de odds padrão restauradas!', 'info');
+    }
+
+    function getOddRangeForType(type) {
+      const min = parseNumberBR(document.getElementById(`minOdd${type}`).value) || 1.01;
+      const max = parseNumberBR(document.getElementById(`maxOdd${type}`).value) || 5.00;
+      return { min, max };
+    }
+
+    // =========================================================================
+    // DATAS & REGRAS
+    // =========================================================================
+    function parseDateSortKeyAndLabel(dateStr) {
+      const m = String(dateStr || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) {
+        const mm = String(m[1]).padStart(2, '0');
+        const dd = String(m[2]).padStart(2, '0');
+        const yyyy = m[3];
+        return { key: `${yyyy}-${mm}-${dd}`, label: `${dd}/${mm}` };
+      }
+      return { key: '9999-99-99', label: dateStr || 'S/D' };
+    }
+
+    function parseMonthKeyAndLabel(dateStr) {
+      const m = String(dateStr || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) {
+        const monthIdx = Math.max(0, Math.min(11, parseInt(m[1], 10) - 1));
+        const yyyy = m[3];
+        const mm = String(monthIdx + 1).padStart(2, '0');
+        return { key: `${yyyy}-${mm}`, label: `${MONTH_NAMES_PT[monthIdx]}/${yyyy}` };
+      }
+      return { key: '9999-99', label: 'Sem Data' };
+    }
+
+    function isMatchGreen(m, rule) {
+      if (rule === 'exact1_2t') return m.goals2T === 1;
+      if (rule === 'green_ft') return m.greenFtStr === 'GREEN' || m.goals2T >= 1;
+      return m.goals2T >= 1;
+    }
+
+    // =========================================================================
+    // BUSCA NO SUPABASE
+    // =========================================================================
+    async function fetchFromSupabase(silent = false) {
+      setSyncLoading(true);
+      updateDataSourceBadge('loading', 'Sincronizando Supabase...');
+
+      try {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/matches?select=*&order=data_hora.desc`, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const matches = await response.json();
+
+        const parsed = [];
+        let totalRowsRead = 0;
+
+        matches.forEach((m, i) => {
+          const home = String(m.time_casa || '').trim();
+          const away = String(m.time_visitante || '').trim();
+          if (!home && !away) return;
+
+          totalRowsRead++;
+
+          const htHome = parseInt(m.placar_ht_casa, 10);
+          const htAway = parseInt(m.placar_ht_visitante, 10);
+          const ftHome = parseInt(m.placar_ft_casa, 10);
+          const ftAway = parseInt(m.placar_ft_visitante, 10);
+          const oddFt = parseNumberBR(m.odd_ft);
+
+          if (isNaN(htHome) || isNaN(htAway) || isNaN(oddFt) || oddFt <= 1.0) return;
+
+          let htType = null;
+          if (htHome === 0 && htAway === 0) htType = '0x0';
+          else if (htHome === 0 && htAway === 1) htType = '0x1';
+          else if (htHome === 1 && htAway === 1) htType = '1x1';
+          else if (htHome === 2 && htAway === 0) htType = '2x0';
+          else if (htHome === 2 && htAway === 2) htType = '2x2';
+          else if (htHome === 3 && htAway === 0) htType = '3x0';
+
+          if (!htType) return;
+
+          const hasFt = !isNaN(ftHome) && !isNaN(ftAway);
+          const goals2T = hasFt ? Math.max(0, (ftHome + ftAway) - (htHome + htAway)) : 0;
+
+          let rawDate = 'Sem Data';
+          let rawTime = '';
+          if (m.data_hora) {
+            const dt = new Date(m.data_hora);
+            if (!isNaN(dt.getTime())) {
+              const mm = String(dt.getMonth() + 1).padStart(2, '0');
+              const dd = String(dt.getDate()).padStart(2, '0');
+              const yyyy = dt.getFullYear();
+              rawDate = `${mm}/${dd}/${yyyy}`;
+              rawTime = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+            }
+          }
+
+          parsed.push({
+            rowIndex: i + 1,
+            league: String(m.liga || 'Sem Liga').trim(),
+            date: rawDate,
+            time: rawTime,
+            home,
+            away,
+            htHome,
+            htAway,
+            ftHome: hasFt ? ftHome : '-',
+            ftAway: hasFt ? ftAway : '-',
+            goals2T,
+            greenFtStr: String(m.green_ft || '').trim().toUpperCase(),
+            oddFt: Math.round(oddFt * 100) / 100,
+            htType
+          });
+        });
+
+        allParsedMatches = parsed;
+        document.getElementById('rowsProcessedInfo').textContent =
+          `${totalRowsRead} jogos lidos • ${parsed.length} entradas HT (0x0 / 0x1 / 1x1 / 2x0 / 2x2 / 3x0)`;
+
+        populateDynamicFilters();
+        recalculateAll();
+        document.getElementById('privateSheetAlert').classList.add('hidden');
+        updateDataSourceBadge('live', `Supabase Ao Vivo (${parsed.length} jogos)`);
+        if (!silent) showToast(`Banco Supabase sincronizado! ${parsed.length} jogos carregados.`, 'success');
+      } catch (err) {
+        console.error(err);
+        document.getElementById('privateSheetAlert').classList.remove('hidden');
+        document.getElementById('privateSheetAlertText').textContent =
+          'Erro ao consultar Supabase. Verifique sua conexão ou tente atualizar novamente.';
+        updateDataSourceBadge('demo', `Sem conexão (${allParsedMatches.length} jogos)`);
+        if (!silent) showToast('Erro ao consultar Supabase.', 'error');
+      } finally {
+        setSyncLoading(false);
+      }
+    }
+
+    function populateDynamicFilters() {
+      const leagueSelect = document.getElementById('leagueFilter');
+      const dateSelect = document.getElementById('dateFilter');
+      const prevLeague = leagueSelect.value;
+      const prevDate = dateSelect.value;
+
+      const leagues = [...new Set(allParsedMatches.map(m => m.league))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      leagueSelect.innerHTML = '<option value="ALL">Todas as Ligas</option>' +
+        leagues.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+      if (leagues.includes(prevLeague)) leagueSelect.value = prevLeague;
+
+      const dates = [...new Set(allParsedMatches.map(m => m.date))].sort((a, b) => {
+        return parseDateSortKeyAndLabel(b).key.localeCompare(parseDateSortKeyAndLabel(a).key);
+      });
+      dateSelect.innerHTML = '<option value="ALL">Todas as Datas</option>' +
+        dates.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      if (dates.includes(prevDate)) dateSelect.value = prevDate;
+    }
+
+    // =========================================================================
+    // CÁLCULOS PRINCIPAIS
+    // =========================================================================
+    function buildOddSummaryTable(baseFiltered, htType, minOdd, maxOdd, stake, rule) {
+      const map = new Map();
+      baseFiltered.forEach(m => {
+        if (m.htType !== htType) return;
+        if (m.oddFt < minOdd - 0.0001 || m.oddFt > maxOdd + 0.0001) return;
+        const key = m.oddFt.toFixed(2);
+        if (!map.has(key)) map.set(key, { odd: m.oddFt, green: 0, red: 0, games: 0, profit: 0, matches: [] });
+        const row = map.get(key);
+        const green = isMatchGreen(m, rule);
+        const delta = green ? stake * (m.oddFt - 1) : -stake;
+        row.games++;
+        if (green) row.green++; else row.red++;
+        row.profit += delta;
+        row.matches.push({ ...m, green, delta });
+      });
+      return [...map.values()].sort((a, b) => a.odd - b.odd);
+    }
+
+    function computeChronologicalStats(matches, stake, rule) {
+      const sorted = [...matches].sort((a, b) => {
+        const da = parseDateSortKeyAndLabel(a.date).key + ' ' + (a.time || '');
+        const db = parseDateSortKeyAndLabel(b.date).key + ' ' + (b.time || '');
+        return da.localeCompare(db);
+      });
+      let greens = 0, reds = 0, profit = 0, cum = 0, peak = 0, maxDrawdown = 0;
+      let curRed = 0, maxRedStreak = 0, sumOdd = 0;
+      sorted.forEach(m => {
+        const green = isMatchGreen(m, rule);
+        const delta = green ? stake * (m.oddFt - 1) : -stake;
+        sumOdd += m.oddFt;
+        if (green) { greens++; curRed = 0; }
+        else { reds++; curRed++; if (curRed > maxRedStreak) maxRedStreak = curRed; }
+        profit += delta;
+        cum += delta;
+        if (cum > peak) peak = cum;
+        const dd = peak - cum;
+        if (dd > maxDrawdown) maxDrawdown = dd;
+      });
+      const games = sorted.length;
+      const winrate = games > 0 ? (greens / games) * 100 : 0;
+      const avgOdd = games > 0 ? sumOdd / games : 0;
+      const roi = games > 0 ? (profit / (games * stake)) * 100 : 0;
+      return { games, greens, reds, profit, winrate, avgOdd, roi, maxRedStreak, maxDrawdown };
+    }
+
+    function renderSummaryTable(type, rows) {
+      const tbody = document.getElementById(`tableBody${type}`);
+      let totG = 0, totR = 0, totGames = 0, totProfit = 0;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400 font-sans">Nenhuma entrada nesta faixa</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map(r => {
+          totG += r.green;
+          totR += r.red;
+          totGames += r.games;
+          totProfit += r.profit;
+          const pCls = r.profit > 0.001 ? 'text-emerald-500' : (r.profit < -0.001 ? 'text-rose-500' : 'text-slate-400');
+          return `
+            <tr onclick="openMatchesModal('${type}', ${r.odd})" class="hover:bg-slate-100/80 dark:hover:bg-slate-800/60 cursor-pointer transition">
+              <td class="py-2 px-4 font-bold">${formatOddBR(r.odd)}</td>
+              <td class="py-2 px-3 text-center text-emerald-500">${r.green}</td>
+              <td class="py-2 px-3 text-center text-rose-500">${r.red}</td>
+              <td class="py-2 px-3 text-center">${r.games}</td>
+              <td class="py-2 px-4 text-right font-semibold ${pCls}">${formatCurrencyBR(r.profit)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById(`footGreen${type}`).textContent = totG;
+      document.getElementById(`footRed${type}`).textContent = totR;
+      document.getElementById(`footGames${type}`).textContent = totGames;
+
+      const footP = document.getElementById(`footProfit${type}`);
+      footP.textContent = formatCurrencyBR(totProfit);
+      applyProfitColor(footP, totProfit);
+
+      const headP = document.getElementById(`headerProfit${type}`);
+      headP.textContent = formatCurrencyBR(totProfit);
+      applyProfitColor(headP, totProfit);
+    }
+
+    function recalculateAll() {
+      const stake = Math.max(1, parseNumberBR(document.getElementById('stakeInput').value) || 1000);
+      const rule = document.getElementById('ruleSelect').value;
+      const selectedLeague = document.getElementById('leagueFilter').value;
+      const selectedDate = document.getElementById('dateFilter').value;
+
+      const ranges = {};
+      SCORE_TYPES.forEach(type => { ranges[type] = getOddRangeForType(type); });
+
+      const ruleTextMap = {
+        over05_2t: 'HT 0x0, 0x1, 1x1, 2x0, 2x2 ou 3x0 + ≥ 1 gol no 2T (Over 0.5 2T) = GREEN',
+        exact1_2t: 'HT 0x0, 0x1, 1x1, 2x0, 2x2 ou 3x0 + Exatamente 1 gol no 2T = GREEN',
+        green_ft: 'Coluna green_ft do banco Supabase'
+      };
+      document.getElementById('activeRuleBadge').innerHTML =
+        `Regra ativa: <strong>${ruleTextMap[rule]}</strong>. Clique em uma Odd para ver os jogos.`;
+
+      const baseFiltered = allParsedMatches.filter(m => {
+        if (selectedLeague !== 'ALL' && m.league !== selectedLeague) return false;
+        if (selectedDate !== 'ALL' && m.date !== selectedDate) return false;
+        return true;
+      });
+
+      SCORE_TYPES.forEach(type => {
+        summaries[type] = buildOddSummaryTable(baseFiltered, type, ranges[type].min, ranges[type].max, stake, rule);
+        renderSummaryTable(type, summaries[type]);
+      });
+
+      // Atualiza KPIs
+      const inRangeMatches = baseFiltered.filter(m => {
+        const r = ranges[m.htType];
+        return r && m.oddFt >= r.min - 0.0001 && m.oddFt <= r.max + 0.0001;
+      });
+
+      SCORE_TYPES.forEach(type => {
+        const st = computeChronologicalStats(inRangeMatches.filter(m => m.htType === type), stake, rule);
+        const pEl = document.getElementById(`kpiProfit${type}`);
+        pEl.textContent = formatCurrencyBR(st.profit);
+        applyProfitColor(pEl, st.profit);
+        document.getElementById(`kpiRecord${type}`).textContent = `${st.greens}G • ${st.reds}R (${st.games})`;
+        document.getElementById(`kpiWinrate${type}`).textContent = `${st.winrate.toFixed(1).replace('.', ',')}%`;
+        document.getElementById(`kpiMaxRedStreak${type}`).textContent = `${st.maxRedStreak} ${st.maxRedStreak === 1 ? 'red' : 'reds'}`;
+        document.getElementById(`kpiMaxDrawdown${type}`).textContent = st.maxDrawdown > 0.001 ? `-${formatCurrencyBR(st.maxDrawdown)}` : 'R$ 0,00';
+      });
+
+      const statsAll = computeChronologicalStats(inRangeMatches, stake, rule);
+      const pTot = document.getElementById('kpiProfitTotal');
+      pTot.textContent = formatCurrencyBR(statsAll.profit);
+      applyProfitColor(pTot, statsAll.profit);
+      document.getElementById('kpiRecordTotal').textContent = `${statsAll.greens} Greens • ${statsAll.reds} Reds`;
+      document.getElementById('kpiMaxRedStreakTotal').textContent = `${statsAll.maxRedStreak} ${statsAll.maxRedStreak === 1 ? 'red' : 'reds'}`;
+      document.getElementById('kpiMaxDrawdownTotal').textContent = statsAll.maxDrawdown > 0.001 ? `-${formatCurrencyBR(statsAll.maxDrawdown)}` : 'R$ 0,00';
+
+      document.getElementById('kpiWinrateTotal').textContent = `${statsAll.winrate.toFixed(1).replace('.', ',')}%`;
+      const roiEl = document.getElementById('kpiRoiTotal');
+      roiEl.textContent = `ROI: ${statsAll.roi.toFixed(2).replace('.', ',')}%`;
+      applyProfitColor(roiEl, statsAll.roi);
+      document.getElementById('kpiVolumeTotal').textContent = `Volume: ${formatCurrencyBR(statsAll.games * stake)}`;
+      document.getElementById('kpiAvgOddTotal').textContent = `Odd Média: ${formatOddBR(statsAll.avgOdd)}`;
+      document.getElementById('kpiGamesTotal').textContent = `${statsAll.games} entradas`;
+
+      renderMonthlySummary(inRangeMatches, stake, rule);
+      updateComparisonChart();
+      updateDailyEvolutionChart(inRangeMatches, stake, rule);
+    }
+
+    // =========================================================================
+    // TABELA MENSAL COM BOTÃO DE OLHO
+    // =========================================================================
+    function toggleMonthlyMethod(type) {
+      if (hiddenMonthlyMethods.has(type)) hiddenMonthlyMethods.delete(type);
+      else hiddenMonthlyMethods.add(type);
+
+      const icon = document.getElementById(`monthEyeIcon${type}`);
+      const btn = document.getElementById(`monthToggleBtn${type}`);
+      if (hiddenMonthlyMethods.has(type)) {
+        icon.setAttribute('data-lucide', 'eye-off');
+        btn.classList.add('opacity-40', 'line-through');
+      } else {
+        icon.setAttribute('data-lucide', 'eye');
+        btn.classList.remove('opacity-40', 'line-through');
+      }
+      lucide.createIcons();
+      recalculateAll();
+    }
+
+    function renderMonthlySummary(inRangeMatches, stake, rule) {
+      const monthMap = new Map();
+
+      inRangeMatches.forEach(m => {
+        const { key, label } = parseMonthKeyAndLabel(m.date);
+        if (!monthMap.has(key)) {
+          const b = { key, label, daysMap: new Map() };
+          SCORE_TYPES.forEach(t => { b[`p${t}`] = 0; b[`g${t}`] = 0; b[`r${t}`] = 0; });
+          monthMap.set(key, b);
+        }
+        const bucket = monthMap.get(key);
+        const green = isMatchGreen(m, rule);
+        const delta = green ? stake * (m.oddFt - 1) : -stake;
+        bucket[`p${m.htType}`] += delta;
+        if (green) bucket[`g${m.htType}`]++; else bucket[`r${m.htType}`]++;
+
+        const dayInfo = parseDateSortKeyAndLabel(m.date);
+        if (!bucket.daysMap.has(dayInfo.key)) {
+          const db = { key: dayInfo.key, label: dayInfo.label, fullDate: m.date };
+          SCORE_TYPES.forEach(t => { db[`p${t}`] = 0; db[`g${t}`] = 0; db[`r${t}`] = 0; });
+          bucket.daysMap.set(dayInfo.key, db);
+        }
+        const dayBucket = bucket.daysMap.get(dayInfo.key);
+        dayBucket[`p${m.htType}`] += delta;
+        if (green) dayBucket[`g${m.htType}`]++; else dayBucket[`r${m.htType}`]++;
+      });
+
+      currentMonthlyBuckets = monthMap;
+      const sortedMonths = [...monthMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      document.getElementById('monthlyCountBadge').textContent = `${sortedMonths.length} ${sortedMonths.length === 1 ? 'mês analisado' : 'meses analisados'}`;
+
+      const isHidden = (t) => hiddenMonthlyMethods.has(t);
+      const formatCell = (val, t) => {
+        if (isHidden(t)) return `<span class="text-slate-400/40 line-through select-none">Oculto</span>`;
+        const cls = val > 0.001 ? 'text-emerald-500' : (val < -0.001 ? 'text-rose-500' : 'text-slate-400');
+        return `<span class="${cls}">${formatCurrencyBR(val)}</span>`;
+      };
+
+      const totals = { '0x0': 0, '0x1': 0, '1x1': 0, '2x0': 0, '2x2': 0, '3x0': 0 };
+      let sumG = 0, sumR = 0;
+
+      const tbody = document.getElementById('monthlyTableBody');
+      if (sortedMonths.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-xs text-slate-400 font-sans">Nenhuma entrada encontrada nas faixas selecionadas.</td></tr>`;
+      } else {
+        tbody.innerHTML = sortedMonths.map(m => {
+          let combined = 0, mG = 0, mR = 0;
+          SCORE_TYPES.forEach(t => {
+            if (!isHidden(t)) {
+              const p = m[`p${t}`];
+              combined += p;
+              totals[t] += p;
+              mG += m[`g${t}`];
+              mR += m[`r${t}`];
+            }
+          });
+          sumG += mG;
+          sumR += mR;
+          const totalGames = mG + mR;
+          const wr = totalGames > 0 ? ((mG / totalGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+          const cCls = combined > 0.001 ? 'text-emerald-500 font-extrabold' : (combined < -0.001 ? 'text-rose-500 font-extrabold' : 'text-slate-400 font-bold');
+
+          return `
+            <tr onclick="openDailyMonthModal('${escapeHtml(m.key)}')" class="hover:bg-slate-100/80 dark:hover:bg-slate-800/60 cursor-pointer transition group">
+              <td class="py-3 px-4 font-semibold">
+                <div class="flex items-center gap-2">
+                  <span>${escapeHtml(m.label)}</span>
+                  <span class="text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-white transition">Ver dias (${m.daysMap.size})</span>
+                </div>
+              </td>
+              ${SCORE_TYPES.map(t => `<td class="py-3 px-3 text-right">${formatCell(m[`p${t}`], t)}</td>`).join('')}
+              <td class="py-3 px-3 text-center">${totalGames} <span class="text-xs text-slate-400">(${mG}G / ${mR}R)</span></td>
+              <td class="py-3 px-3 text-center">${wr}%</td>
+              <td class="py-3 px-4 text-right ${cCls}">${formatCurrencyBR(combined)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      let grandTotal = 0;
+      SCORE_TYPES.forEach(t => {
+        const el = document.getElementById(`monthFoot${t}`);
+        if (isHidden(t)) {
+          el.textContent = 'Oculto';
+          el.className = 'py-3.5 px-3 text-right text-slate-400/40 line-through select-none';
+        } else {
+          grandTotal += totals[t];
+          el.textContent = formatCurrencyBR(totals[t]);
+          el.className = 'py-3.5 px-3 text-right';
+          applyProfitColor(el, totals[t]);
         }
       });
 
-      if (!response.ok) throw new Error('Erro ao buscar dados do Supabase');
+      const grandGames = sumG + sumR;
+      const grandWr = grandGames > 0 ? ((sumG / grandGames) * 100).toFixed(1).replace('.', ',') : '0,0';
+      document.getElementById('monthFootGR').textContent = `${grandGames} (${sumG}G / ${sumR}R)`;
+      document.getElementById('monthFootWR').textContent = `${grandWr}%`;
+      const fTot = document.getElementById('monthFootTotal');
+      fTot.textContent = formatCurrencyBR(grandTotal);
+      applyProfitColor(fTot, grandTotal);
+    }
 
-      const matches = await response.json();
+    // =========================================================================
+    // GRÁFICOS (CHART.JS)
+    // =========================================================================
+    function setChartMode(mode) {
+      chartMode = mode;
+      document.getElementById('chartBarBtn').className = mode === 'bar'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+      document.getElementById('chartLineBtn').className = mode === 'line'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+      updateComparisonChart();
+    }
 
-      const parsed = [];
-      matches.forEach((m, i) => {
-        const liga = (m.liga || '').trim();
-        const oddHT = parseFloat(m.odd_ht);
-        const golsHT = m.total_gols_ht;
-        if (!liga || !m.data_hora || isNaN(oddHT) || oddHT <= 1.0 || golsHT == null) return;
+    function updateComparisonChart() {
+      const allCents = new Set();
+      SCORE_TYPES.forEach(t => summaries[t].forEach(r => allCents.add(Math.round(r.odd * 100))));
+      const sortedOdds = [...allCents].sort((a, b) => a - b).map(c => c / 100);
+      const labels = sortedOdds.map(o => formatOddBR(o));
 
-        const dt = new Date(m.data_hora);
-        const isoDate = dt.toISOString().slice(0, 10);
-        const brDate = dt.toLocaleDateString('pt-BR');
-        const monthKey = isoDate.slice(0, 7);
-        const monthLabel = dt.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      const datasets = SCORE_TYPES.map(t => {
+        const map = new Map(summaries[t].map(r => [r.odd.toFixed(2), r.profit]));
+        const hex = SCORE_CONFIG[t].hex;
+        return {
+          label: `Jogos ${t}`,
+          data: sortedOdds.map(o => map.has(o.toFixed(2)) ? map.get(o.toFixed(2)) : 0),
+          backgroundColor: hex + 'b3',
+          borderColor: hex,
+          borderWidth: 2,
+          borderRadius: 4,
+          tension: 0.3
+        };
+      });
 
-        parsed.push({
-          idx: i + 1,
-          liga,
-          isoDate,
-          brDate,
-          monthKey,
-          monthLabel,
-          casa: m.time_casa || '',
-          visitante: m.time_visitante || '',
-          golsHT: Number(golsHT),
-          isGreenColK: Number(golsHT) >= 1,
-          isGreenColO: (m.green_ht || '').toUpperCase() === 'GREEN',
-          oddHT,
-          subfaixa: getSubfaixaId(oddHT)
+      const ctx = document.getElementById('comparisonChart').getContext('2d');
+      if (comparisonChartInstance) comparisonChartInstance.destroy();
+      comparisonChartInstance = new Chart(ctx, {
+        type: chartMode,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: {
+              callbacks: { label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}` }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8', callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+    }
+
+    function setEvolutionMode(mode) {
+      evolutionMode = mode;
+      document.getElementById('evoCumBtn').className = mode === 'cumulative'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+      document.getElementById('evoDailyBtn').className = mode === 'daily'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+      recalculateAll();
+    }
+
+    function updateDailyEvolutionChart(inRangeMatches, stake, rule) {
+      const dayMap = new Map();
+      inRangeMatches.forEach(m => {
+        const info = parseDateSortKeyAndLabel(m.date);
+        if (!dayMap.has(info.key)) {
+          const b = { key: info.key, label: info.label, matches: [] };
+          SCORE_TYPES.forEach(t => { b[`p${t}`] = 0; b[`g${t}`] = 0; b[`r${t}`] = 0; });
+          dayMap.set(info.key, b);
+        }
+        const bucket = dayMap.get(info.key);
+        const green = isMatchGreen(m, rule);
+        const delta = green ? stake * (m.oddFt - 1) : -stake;
+        bucket[`p${m.htType}`] += delta;
+        if (green) bucket[`g${m.htType}`]++; else bucket[`r${m.htType}`]++;
+        bucket.matches.push({ ...m, green, delta });
+      });
+
+      const sortedDays = [...dayMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      currentEvolutionDays = sortedDays;
+      const labels = sortedDays.map(d => d.label);
+
+      const acc = { '0x0': 0, '0x1': 0, '1x1': 0, '2x0': 0, '2x2': 0, '3x0': 0, all: 0 };
+      const series = { '0x0': [], '0x1': [], '1x1': [], '2x0': [], '2x2': [], '3x0': [], all: [] };
+
+      sortedDays.forEach(d => {
+        let dayAll = 0;
+        SCORE_TYPES.forEach(t => {
+          dayAll += d[`p${t}`];
+          if (evolutionMode === 'cumulative') {
+            acc[t] += d[`p${t}`];
+            series[t].push(acc[t]);
+          } else {
+            series[t].push(d[`p${t}`]);
+          }
         });
+        if (evolutionMode === 'cumulative') {
+          acc.all += dayAll;
+          series.all.push(acc.all);
+        } else {
+          series.all.push(dayAll);
+        }
       });
 
-      rawMatches = parsed;
-      populateDynamicFilters();
-      renderAll();
+      const datasets = SCORE_TYPES.map(t => ({
+        label: `Evolução ${t} (R$)`,
+        data: series[t],
+        borderColor: SCORE_CONFIG[t].hex,
+        backgroundColor: SCORE_CONFIG[t].hex + '40',
+        borderWidth: 2,
+        pointRadius: 3.5,
+        tension: 0.25
+      }));
+      datasets.push({
+        label: 'Combinado Total (R$)',
+        data: series.all,
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.25)',
+        borderWidth: 3,
+        pointRadius: 4,
+        tension: 0.25
+      });
 
-      const now = new Date().toLocaleTimeString('pt-BR');
-      statusEl.className = 'status-pill';
-      textEl.textContent = `Supabase atualizado às ${now} (${rawMatches.length} jogos)`;
-    } catch (err) {
-      console.error(err);
-      statusEl.className = 'status-pill error';
-      textEl.textContent = 'Erro ao carregar';
-      alertEl.textContent = 'Erro ao buscar dados do Supabase. Verifique a chave e a conexão.';
-      alertEl.classList.add('show');
-    }
-  }
-
-  function processGvizTable(table) {
-    const rows = table.rows || [];
-    const parsed = [];
-
-    for (let i = 0; i < rows.length; i++) {
-      const c = rows[i].c || [];
-      const liga = c[1] && c[1].v ? String(c[1].v).trim() : '';
-      const dateInfo = parseDateColC(c[2]);
-      const golsHT = c[10] ? parseNumber(c[10].v) : NaN;
-      const greenHTStr = c[14] && c[14].v ? String(c[14].v).trim().toUpperCase() : '';
-      const oddHT = c[21] ? parseNumber(c[21].v) : NaN;
-
-      if (!liga || !dateInfo || isNaN(golsHT) || isNaN(oddHT) || oddHT <= 1.0) continue;
-
-      parsed.push({
-        idx: i + 1,
-        liga,
-        isoDate: dateInfo.isoDate,
-        brDate: dateInfo.brDate,
-        monthKey: dateInfo.monthKey,
-        monthLabel: dateInfo.monthLabel,
-        casa: c[4] && c[4].v ? String(c[4].v).trim() : '',
-        visitante: c[5] && c[5].v ? String(c[5].v).trim() : '',
-        golsHT,
-        isGreenColK: golsHT >= 1,
-        isGreenColO: greenHTStr === 'GREEN',
-        oddHT,
-        subfaixa: getSubfaixaId(oddHT)
+      const ctx = document.getElementById('dailyEvolutionChart').getContext('2d');
+      if (dailyEvolutionChartInstance) dailyEvolutionChartInstance.destroy();
+      dailyEvolutionChartInstance = new Chart(ctx, {
+        type: evolutionMode === 'cumulative' ? 'line' : 'bar',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                afterTitle: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  if (idx === undefined || !currentEvolutionDays[idx]) return '';
+                  const d = currentEvolutionDays[idx];
+                  const chart = items[0].chart;
+                  const visibleSet = new Set();
+                  chart.data.datasets.forEach((ds, i) => {
+                    if (chart.isDatasetVisible(i)) visibleSet.add(ds.label);
+                  });
+                  const showAll = visibleSet.has('Combinado Total (R$)');
+                  const activeTypes = SCORE_TYPES.filter(t => showAll || visibleSet.has(`Evolução ${t} (R$)`));
+                  return activeTypes.map(t => `${t}: ${d[`g${t}`]}G/${d[`r${t}`]}R`).join(' | ');
+                },
+                label: (c) => `${c.dataset.label}: ${formatCurrencyBR(c.parsed.y)}`,
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  if (idx === undefined || !currentEvolutionDays[idx]) return [];
+                  const d = currentEvolutionDays[idx];
+                  const chart = items[0].chart;
+                  const visibleSet = new Set();
+                  chart.data.datasets.forEach((ds, i) => {
+                    if (chart.isDatasetVisible(i)) visibleSet.add(ds.label);
+                  });
+                  const showAll = visibleSet.has('Combinado Total (R$)');
+                  const activeTypes = SCORE_TYPES.filter(t => showAll || visibleSet.has(`Evolução ${t} (R$)`));
+                  const filteredMatches = d.matches.filter(m => activeTypes.includes(m.htType));
+                  const lines = ['', `Jogos do dia (${filteredMatches.length}):`];
+                  filteredMatches.slice(0, 10).forEach(m => {
+                    const icon = m.green ? '✅' : '❌';
+                    lines.push(`${icon} [${m.htType}→${m.ftHome}x${m.ftAway}] ${m.home} x ${m.away} (@${formatOddBR(m.oddFt)}): ${formatCurrencyBR(m.delta)}`);
+                  });
+                  if (filteredMatches.length > 10) lines.push(`... +${filteredMatches.length - 10} jogos`);
+                  return lines;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8', callback: v => 'R$ ' + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
       });
     }
 
-    rawMatches = parsed;
-    populateDynamicFilters();
-    renderAll();
-  }
-
-  function populateDynamicFilters() {
-    const monthSelect = document.getElementById('monthSelect');
-    const leagueSelect = document.getElementById('leagueSelect');
-    const prevMonth = monthSelect.value;
-    const prevLeague = leagueSelect.value;
-
-    const monthMap = new Map();
-    const leaguesSet = new Set();
-    rawMatches.forEach(m => {
-      monthMap.set(m.monthKey, m.monthLabel);
-      leaguesSet.add(m.liga);
-    });
-
-    const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-    monthSelect.innerHTML = '<option value="ALL">Todos os Meses</option>';
-    sortedMonths.forEach(([key, label]) => {
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = label;
-      monthSelect.appendChild(opt);
-    });
-    if (monthMap.has(prevMonth)) monthSelect.value = prevMonth;
-
-    const sortedLeagues = Array.from(leaguesSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    leagueSelect.innerHTML = '<option value="ALL">Todas as Ligas</option>';
-    sortedLeagues.forEach(lg => {
-      const opt = document.createElement('option');
-      opt.value = lg;
-      opt.textContent = lg;
-      leagueSelect.appendChild(opt);
-    });
-    if (leaguesSet.has(prevLeague)) leagueSelect.value = prevLeague;
-  }
-
-  function isMatchGreen(m, rule) {
-    return rule === 'COL_O' ? m.isGreenColO : m.isGreenColK;
-  }
-
-  function matchOddFilters(m, customRange) {
-    if (customRange.active) {
-      return m.oddHT >= customRange.min && m.oddHT <= customRange.max;
+    // =========================================================================
+    // MODAIS
+    // =========================================================================
+    function openMatchesModal(htType, oddValue) {
+      const row = summaries[htType].find(r => Math.abs(r.odd - oddValue) < 0.001);
+      if (!row) return;
+      document.getElementById('matchesModalTitle').textContent = `Jogos ${htType} — Odd ${formatOddBR(oddValue)}`;
+      document.getElementById('matchesModalSubtitle').textContent = `${row.games} entradas • ${row.green} Greens • ${row.red} Reds • Lucro: ${formatCurrencyBR(row.profit)}`;
+      const tbody = document.getElementById('matchesModalBody');
+      tbody.innerHTML = row.matches.map(m => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2 px-2 whitespace-nowrap">${escapeHtml(m.date)} <span class="text-slate-400 text-[10px]">${escapeHtml(m.time)}</span></td>
+          <td class="py-2 px-2 text-slate-400">${escapeHtml(m.league)}</td>
+          <td class="py-2 px-2 font-sans font-medium">${escapeHtml(m.home)} x ${escapeHtml(m.away)}</td>
+          <td class="py-2 px-2 text-center">${m.htHome}x${m.htAway} → ${m.ftHome}x${m.ftAway}</td>
+          <td class="py-2 px-2 text-center font-bold ${m.green ? 'text-emerald-500' : 'text-rose-500'}">${m.green ? 'GREEN' : 'RED'}</td>
+          <td class="py-2 px-2 text-right font-bold ${m.delta >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(m.delta)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('matchesModal').classList.remove('hidden');
     }
-    if (selectedSubfaixas.size === 0) return true;
-    return selectedSubfaixas.has(m.subfaixa);
-  }
 
-  function computeMetrics(matches, stake, rule) {
-    let greens = 0;
-    let reds = 0;
-    let sumOdd = 0;
-    let netProfit = 0;
-    let cum = 0;
-    let peak = 0;
-    let maxDD = 0;
-    let curRedStreak = 0;
-    let maxRedStreak = 0;
-
-    matches.forEach(m => {
-      const win = isMatchGreen(m, rule);
-      sumOdd += m.oddHT;
-      const pnl = win ? (m.oddHT - 1) * stake : -stake;
-      if (win) {
-        greens++;
-        curRedStreak = 0;
-      } else {
-        reds++;
-        curRedStreak++;
-        if (curRedStreak > maxRedStreak) maxRedStreak = curRedStreak;
-      }
-      netProfit += pnl;
-      cum += pnl;
-      if (cum > peak) peak = cum;
-      const dd = cum - peak;
-      if (dd < maxDD) maxDD = dd;
-    });
-
-    const total = matches.length;
-    const winrate = total > 0 ? (greens / total) * 100 : 0;
-    const avgOdd = total > 0 ? sumOdd / total : 0;
-    const beOdd = winrate > 0 ? 100 / winrate : 0;
-    const invested = total * stake;
-    const roi = invested > 0 ? (netProfit / invested) * 100 : 0;
-
-    return { total, greens, reds, winrate, avgOdd, beOdd, netProfit, invested, roi, maxDD, maxRedStreak };
-  }
-
-  function isPresetActive(customRange, min, max) {
-    return customRange.active
-      && customRange.rawMin !== null && Math.abs(customRange.rawMin - min) < 0.0001
-      && customRange.rawMax !== null && Math.abs(customRange.rawMax - max) < 0.0001;
-  }
-
-  function syncTabButtonsUI(customRange) {
-    const isAllSelected = !customRange.active && selectedSubfaixas.size === 0;
-    const preset128 = isPresetActive(customRange, 1.28, 1.50);
-    const preset138 = isPresetActive(customRange, 1.38, 1.50);
-
-    document.querySelectorAll('#multiTabs .tab-btn').forEach(btn => {
-      btn.classList.remove('active', 'special-active');
-
-      const mode = btn.dataset.mode;
-      const sf = btn.dataset.sf;
-      const presetMin = parseFloat(btn.dataset.presetMin);
-      const presetMax = parseFloat(btn.dataset.presetMax);
-      if (!isNaN(presetMin) && isPresetActive(customRange, presetMin, presetMax)) {
-        btn.classList.add('special-active');
-        return;
-      }
-      if (customRange.active) return;
-      if (mode === 'ALL' && isAllSelected) btn.classList.add('active');
-      if (sf && selectedSubfaixas.has(sf)) btn.classList.add('active');
-    });
-
-    const summaryBadge = document.getElementById('activeOddSummary');
-    if (preset128 || preset138) {
-      summaryBadge.textContent = `⭐ Filtro ativo: ${fmtOdd(customRange.rawMin)} – ${fmtOdd(customRange.rawMax)}`;
-    } else if (customRange.active) {
-      const minTxt = customRange.rawMin !== null ? fmtOdd(customRange.rawMin) : 'Mín.';
-      const maxTxt = customRange.rawMax !== null ? fmtOdd(customRange.rawMax) : 'Máx.';
-      summaryBadge.textContent = `Faixa Manual: ${minTxt} até ${maxTxt}`;
-    } else if (selectedSubfaixas.size === 0) {
-      summaryBadge.textContent = 'Filtro ativo: Todas as Odds';
-    } else {
-      const labels = Array.from(selectedSubfaixas).map(id => id.replace('.', ','));
-      summaryBadge.textContent = `Selecionadas (${selectedSubfaixas.size}): ${labels.join(' + ')}`;
+    function closeMatchesModal() {
+      document.getElementById('matchesModal').classList.add('hidden');
     }
-  }
 
-  function renderAll() {
-    const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
-    const monthFilter = document.getElementById('monthSelect').value;
-    const leagueFilter = document.getElementById('leagueSelect').value;
-    const rule = document.getElementById('greenRuleSelect').value;
-    const customRange = getCustomOddRange();
+    function openDailyMonthModal(monthKey) {
+      const bucket = currentMonthlyBuckets.get(monthKey);
+      if (!bucket) return;
+      const isHidden = (t) => hiddenMonthlyMethods.has(t);
+      const formatDayCell = (val, t) => {
+        if (isHidden(t)) return `<span class="text-slate-400/40 line-through">Oculto</span>`;
+        if (Math.abs(val) < 0.001) return `<span class="text-slate-500">-</span>`;
+        return `<span class="${val > 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(val)}</span>`;
+      };
 
-    syncTabButtonsUI(customRange);
+      const sortedDays = [...bucket.daysMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      let runningAcc = 0;
 
-    const baseFiltered = rawMatches.filter(m => {
-      if (monthFilter !== 'ALL' && m.monthKey !== monthFilter) return false;
-      if (leagueFilter !== 'ALL' && m.liga !== leagueFilter) return false;
-      return true;
-    });
-
-    const filtered = baseFiltered.filter(m => matchOddFilters(m, customRange));
-
-    const kpi = computeMetrics(filtered, stake, rule);
-    const uniqueDays = new Set(filtered.map(m => m.isoDate)).size;
-    const avgPerDay = uniqueDays > 0 ? kpi.netProfit / uniqueDays : 0;
-
-    document.getElementById('kpiTotal').textContent = kpi.total.toLocaleString('pt-BR');
-    document.getElementById('kpiGreensReds').textContent = `${kpi.greens} Greens • ${kpi.reds} Reds`;
-
-    document.getElementById('kpiWinrate').textContent = fmtPct(kpi.winrate);
-    document.getElementById('kpiBreakeven').textContent = `Odd Breakeven: ${fmtOdd(kpi.beOdd)} | Média: ${fmtOdd(kpi.avgOdd)}`;
-
-    const profitEl = document.getElementById('kpiProfit');
-    profitEl.textContent = fmtBRL(kpi.netProfit);
-    profitEl.className = 'kpi-value ' + (kpi.netProfit > 0 ? 'pos' : kpi.netProfit < 0 ? 'neg' : 'neu');
-    document.getElementById('kpiInvested').textContent = `Volume: ${fmtBRL(kpi.invested)}`;
-
-    const roiEl = document.getElementById('kpiRoi');
-    roiEl.textContent = fmtPct(kpi.roi);
-    roiEl.className = 'kpi-value ' + (kpi.roi > 0 ? 'pos' : kpi.roi < 0 ? 'neg' : 'neu');
-    document.getElementById('kpiAvgDay').textContent = `Média/Dia (${uniqueDays}d): ${fmtBRL(avgPerDay)}`;
-
-    document.getElementById('kpiDrawdown').textContent = fmtBRL(kpi.maxDD);
-    document.getElementById('kpiStreaks').textContent = `Máx. Reds Seguidos: ${kpi.maxRedStreak}`;
-
-    renderSubfaixaTable(baseFiltered, stake, rule, customRange);
-    renderMonthlyTable(baseFiltered, filtered, stake, rule);
-    renderDailyAndCharts(filtered, stake, rule);
-  }
-
-  function toggleSubfaixa(sfId) {
-    document.getElementById('oddMinInput').value = '';
-    document.getElementById('oddMaxInput').value = '';
-
-    if (selectedSubfaixas.has(sfId)) {
-      selectedSubfaixas.delete(sfId);
-    } else {
-      selectedSubfaixas.add(sfId);
-    }
-    renderAll();
-  }
-
-  function renderSubfaixaTable(baseFiltered, stake, rule, customRange) {
-    const tbody = document.getElementById('subfaixaTableBody');
-    const tfoot = document.getElementById('subfaixaTableFoot');
-    tbody.innerHTML = '';
-
-    SUBFAIXAS.forEach(sf => {
-      const subset = baseFiltered.filter(m => m.subfaixa === sf.id);
-      const st = computeMetrics(subset, stake, rule);
-      const isSelected = !customRange.active && selectedSubfaixas.has(sf.id);
-
-      const tr = document.createElement('tr');
-      tr.style.cursor = 'pointer';
-      if (isSelected) tr.style.background = 'rgba(59, 130, 246, 0.16)';
-      tr.onclick = () => toggleSubfaixa(sf.id);
-
-      const pnlClass = st.netProfit > 0 ? 'pos' : st.netProfit < 0 ? 'neg' : 'neu';
-      tr.innerHTML = `
-        <td>${isSelected ? '☑ ' : '☐ '}<strong>${sf.label}</strong></td>
-        <td class="ctr">${st.total}</td>
-        <td class="ctr pos">${st.greens}</td>
-        <td class="ctr neg">${st.reds}</td>
-        <td class="ctr">${fmtPct(st.winrate)}</td>
-        <td class="ctr">${fmtOdd(st.avgOdd)}</td>
-        <td class="ctr">${fmtOdd(st.beOdd)}</td>
-        <td class="num ${pnlClass}"><strong>${fmtBRL(st.netProfit)}</strong></td>
-        <td class="num ${pnlClass}"><strong>${fmtPct(st.roi)}</strong></td>
-        <td class="ctr">${st.maxRedStreak}</td>
-        <td class="num neg">${fmtBRL(st.maxDD)}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    const tot = computeMetrics(baseFiltered, stake, rule);
-    const totClass = tot.netProfit > 0 ? 'pos' : tot.netProfit < 0 ? 'neg' : 'neu';
-    tfoot.innerHTML = `
-      <tr>
-        <td>TOTAL GERAL (TODAS AS ODDS)</td>
-        <td class="ctr">${tot.total}</td>
-        <td class="ctr pos">${tot.greens}</td>
-        <td class="ctr neg">${tot.reds}</td>
-        <td class="ctr">${fmtPct(tot.winrate)}</td>
-        <td class="ctr">${fmtOdd(tot.avgOdd)}</td>
-        <td class="ctr">${fmtOdd(tot.beOdd)}</td>
-        <td class="num ${totClass}">${fmtBRL(tot.netProfit)}</td>
-        <td class="num ${totClass}">${fmtPct(tot.roi)}</td>
-        <td class="ctr">${tot.maxRedStreak}</td>
-        <td class="num neg">${fmtBRL(tot.maxDD)}</td>
-      </tr>
-    `;
-  }
-
-  function renderMonthlyTable(baseFiltered, filtered, stake, rule) {
-    const tbody = document.getElementById('monthlyTableBody');
-    const tfoot = document.getElementById('monthlyTableFoot');
-    tbody.innerHTML = '';
-
-    const monthKeys = Array.from(new Set(baseFiltered.map(m => m.monthKey))).sort();
-
-    monthKeys.forEach(mk => {
-      const monthBase = baseFiltered.filter(m => m.monthKey === mk);
-      const monthFilt = filtered.filter(m => m.monthKey === mk);
-      const label = monthBase[0].monthLabel;
-      const stFilt = computeMetrics(monthFilt, stake, rule);
-
-      const sfCells = SUBFAIXAS.map(sf => {
-        const sub = monthBase.filter(m => m.subfaixa === sf.id);
-        const val = computeMetrics(sub, stake, rule).netProfit;
-        const cls = val > 0 ? 'pos' : val < 0 ? 'neg' : 'neu';
-        return `<td class="num matrix-cell ${cls}">${sub.length ? fmtBRL(val) : '-'}</td>`;
+      document.getElementById('dailyModalTitle').textContent = `Lucro Dia a Dia — ${bucket.label}`;
+      document.getElementById('dailyModalTableBody').innerHTML = sortedDays.map(d => {
+        let dayTotal = 0, dayG = 0, dayR = 0;
+        SCORE_TYPES.forEach(t => {
+          if (!isHidden(t)) {
+            dayTotal += d[`p${t}`];
+            dayG += d[`g${t}`];
+            dayR += d[`r${t}`];
+          }
+        });
+        runningAcc += dayTotal;
+        const games = dayG + dayR;
+        const wr = games > 0 ? ((dayG / games) * 100).toFixed(1).replace('.', ',') : '0,0';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-2.5 px-4 font-semibold">${escapeHtml(d.label)} <span class="text-[11px] text-slate-400">(${escapeHtml(d.fullDate)})</span></td>
+            ${SCORE_TYPES.map(t => `<td class="py-2.5 px-3 text-right">${formatDayCell(d[`p${t}`], t)}</td>`).join('')}
+            <td class="py-2.5 px-3 text-center">${games} <span class="text-xs text-slate-400">(${dayG}G/${dayR}R)</span></td>
+            <td class="py-2.5 px-3 text-center">${wr}%</td>
+            <td class="py-2.5 px-3 text-right font-bold ${dayTotal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(dayTotal)}</td>
+            <td class="py-2.5 px-4 text-right font-extrabold ${runningAcc >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatCurrencyBR(runningAcc)}</td>
+          </tr>
+        `;
       }).join('');
 
-      const totCls = stFilt.netProfit > 0 ? 'pos' : stFilt.netProfit < 0 ? 'neg' : 'neu';
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${label}</strong></td>
-        <td class="ctr">${stFilt.total}</td>
-        <td class="ctr pos">${stFilt.greens}</td>
-        <td class="ctr neg">${stFilt.reds}</td>
-        <td class="ctr">${fmtPct(stFilt.winrate)}</td>
-        ${sfCells}
-        <td class="num ${totCls}"><strong>${fmtBRL(stFilt.netProfit)}</strong></td>
-        <td class="num ${totCls}"><strong>${fmtPct(stFilt.roi)}</strong></td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    const totFilt = computeMetrics(filtered, stake, rule);
-    const sfTotCells = SUBFAIXAS.map(sf => {
-      const sub = baseFiltered.filter(m => m.subfaixa === sf.id);
-      const val = computeMetrics(sub, stake, rule).netProfit;
-      const cls = val > 0 ? 'pos' : val < 0 ? 'neg' : 'neu';
-      return `<td class="num ${cls}">${fmtBRL(val)}</td>`;
-    }).join('');
-    const fCls = totFilt.netProfit > 0 ? 'pos' : totFilt.netProfit < 0 ? 'neg' : 'neu';
-
-    tfoot.innerHTML = `
-      <tr>
-        <td>TOTAL ACUMULADO</td>
-        <td class="ctr">${totFilt.total}</td>
-        <td class="ctr pos">${totFilt.greens}</td>
-        <td class="ctr neg">${totFilt.reds}</td>
-        <td class="ctr">${fmtPct(totFilt.winrate)}</td>
-        ${sfTotCells}
-        <td class="num ${fCls}">${fmtBRL(totFilt.netProfit)}</td>
-        <td class="num ${fCls}">${fmtPct(totFilt.roi)}</td>
-      </tr>
-    `;
-  }
-
-  function renderDailyAndCharts(filtered, stake, rule) {
-    const tbody = document.getElementById('dailyTableBody');
-    tbody.innerHTML = '';
-
-    const dayMap = new Map();
-    filtered.forEach(m => {
-      if (!dayMap.has(m.isoDate)) dayMap.set(m.isoDate, []);
-      dayMap.get(m.isoDate).push(m);
-    });
-
-    const sortedDays = Array.from(dayMap.keys()).sort();
-    let cumProfit = 0;
-    const labels = [];
-    const dailyPnls = [];
-    const equityPnls = [];
-    const dailyRows = [];
-
-    sortedDays.forEach(iso => {
-      const games = dayMap.get(iso);
-      const st = computeMetrics(games, stake, rule);
-      cumProfit += st.netProfit;
-
-      labels.push(games[0].brDate);
-      dailyPnls.push(Number(st.netProfit.toFixed(2)));
-      equityPnls.push(Number(cumProfit.toFixed(2)));
-
-      dailyRows.push({
-        brDate: games[0].brDate,
-        ...st,
-        cumProfit
-      });
-    });
-
-    dailyRows.slice().reverse().forEach(row => {
-      const dCls = row.netProfit > 0 ? 'pos' : row.netProfit < 0 ? 'neg' : 'neu';
-      const cCls = row.cumProfit > 0 ? 'pos' : row.cumProfit < 0 ? 'neg' : 'neu';
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${row.brDate}</strong></td>
-        <td class="ctr">${row.total}</td>
-        <td class="ctr pos">${row.greens}</td>
-        <td class="ctr neg">${row.reds}</td>
-        <td class="ctr">${fmtPct(row.winrate)}</td>
-        <td class="ctr">${fmtOdd(row.avgOdd)}</td>
-        <td class="num ${dCls}"><strong>${fmtBRL(row.netProfit)}</strong></td>
-        <td class="num ${dCls}">${fmtPct(row.roi)}</td>
-        <td class="num ${cCls}"><strong>${fmtBRL(row.cumProfit)}</strong></td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    updateCharts(labels, dailyPnls, equityPnls);
-  }
-
-  function updateCharts(labels, dailyPnls, equityPnls) {
-    const ctxEq = document.getElementById('equityChart').getContext('2d');
-    const ctxDaily = document.getElementById('dailyChart').getContext('2d');
-
-    if (equityChartInstance) equityChartInstance.destroy();
-    if (dailyChartInstance) dailyChartInstance.destroy();
-
-    equityChartInstance = new Chart(ctxEq, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [{
-          label: 'Lucro Acumulado (R$)',
-          data: equityPnls,
-          borderColor: '#3b82f6',
-          backgroundColor: 'rgba(59, 130, 246, 0.14)',
-          borderWidth: 2.5,
-          fill: true,
-          tension: 0.25,
-          pointRadius: 3,
-          pointHoverRadius: 5
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) }
-          }
-        },
-        scales: {
-          x: { ticks: { color: '#94a3b8', maxRotation: 45 }, grid: { color: 'rgba(30,41,59,0.5)' } },
-          y: {
-            ticks: { color: '#94a3b8', callback: (v) => 'R$ ' + v.toLocaleString('pt-BR') },
-            grid: { color: 'rgba(30,41,59,0.6)' }
-          }
-        }
-      }
-    });
-
-    dailyChartInstance = new Chart(ctxDaily, {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: [{
-          label: 'Lucro Diário (R$)',
-          data: dailyPnls,
-          backgroundColor: dailyPnls.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(239, 68, 68, 0.8)'),
-          borderRadius: 4
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) }
-          }
-        },
-        scales: {
-          x: { ticks: { color: '#94a3b8', maxRotation: 45 }, grid: { display: false } },
-          y: {
-            ticks: { color: '#94a3b8', callback: (v) => 'R$ ' + v.toLocaleString('pt-BR') },
-            grid: { color: 'rgba(30,41,59,0.6)' }
-          }
-        }
-      }
-    });
-  }
-
-  function exportAnalysisSpreadsheet() {
-    if (!rawMatches.length) {
-      alert('Aguarde o carregamento dos dados da planilha antes de exportar.');
-      return;
+      document.getElementById('dailyMonthModal').classList.remove('hidden');
     }
-    const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
-    const rule = document.getElementById('greenRuleSelect').value;
-    const monthFilter = document.getElementById('monthSelect').value;
-    const leagueFilter = document.getElementById('leagueSelect').value;
-    const customRange = getCustomOddRange();
 
-    const baseMatches = rawMatches.filter(m => {
-      if (monthFilter !== 'ALL' && m.monthKey !== monthFilter) return false;
-      if (leagueFilter !== 'ALL' && m.liga !== leagueFilter) return false;
-      return true;
-    });
+    function closeDailyMonthModal() {
+      document.getElementById('dailyMonthModal').classList.add('hidden');
+    }
 
-    const lines = [];
-    const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-
-    lines.push('=== ANALISE ODD POR ODD (OVER 0.5 HT) ===');
-    lines.push([
-      'Odd_HT', 'Subfaixa', 'Jogos', 'Greens', 'Reds', 'Winrate_%',
-      'Odd_Breakeven', 'Lucro_Liquido_RS', 'ROI_%', 'Lucro_Acumulado_Odd_RS'
-    ].map(esc).join(';'));
-
-    const oddMap = new Map();
-    baseMatches.forEach(m => {
-      const key = m.oddHT.toFixed(2);
-      if (!oddMap.has(key)) oddMap.set(key, []);
-      oddMap.get(key).push(m);
-    });
-
-    const sortedOdds = Array.from(oddMap.keys()).sort((a, b) => parseFloat(a) - parseFloat(b));
-    let cumOddProfit = 0;
-    sortedOdds.forEach(oddKey => {
-      const games = oddMap.get(oddKey);
-      const oddNum = parseFloat(oddKey);
-      const st = computeMetrics(games, stake, rule);
-      cumOddProfit += st.netProfit;
-      lines.push([
-        fmtCsvNum(oddNum, 2),
-        getSubfaixaId(oddNum),
-        st.total,
-        st.greens,
-        st.reds,
-        fmtCsvNum(st.winrate, 2),
-        fmtCsvNum(st.beOdd, 2),
-        fmtCsvNum(st.netProfit, 2),
-        fmtCsvNum(st.roi, 2),
-        fmtCsvNum(cumOddProfit, 2)
-      ].map(esc).join(';'));
-    });
-
-    lines.push('');
-
-    const activeMatches = baseMatches.filter(m => matchOddFilters(m, customRange));
-    lines.push('=== EVOLUCAO JOGO A JOGO (FILTRO ATIVO) ===');
-    lines.push([
-      'Seq', 'Data_BR', 'Mes_Ano', 'Liga', 'Casa', 'Visitante',
-      'Total_Gols_HT', 'Odd_HT', 'Subfaixa', 'Resultado_HT',
-      'Lucro_Entrada_RS', 'Banca_Acumulada_RS', 'Pico_RS', 'Drawdown_RS', 'Reds_Seguidos'
-    ].map(esc).join(';'));
-
-    let cumBank = 0;
-    let peakBank = 0;
-    let redStreak = 0;
-
-    activeMatches.forEach((m, index) => {
-      const win = isMatchGreen(m, rule);
-      const pnl = win ? (m.oddHT - 1) * stake : -stake;
-      if (win) {
-        redStreak = 0;
-      } else {
-        redStreak++;
-      }
-      cumBank += pnl;
-      if (cumBank > peakBank) peakBank = cumBank;
-      const dd = cumBank - peakBank;
-
-      lines.push([
-        index + 1,
-        m.brDate,
-        m.monthLabel,
-        m.liga,
-        m.casa,
-        m.visitante,
-        fmtCsvNum(m.golsHT, 0),
-        fmtCsvNum(m.oddHT, 2),
-        m.subfaixa,
-        win ? 'GREEN' : 'RED',
-        fmtCsvNum(pnl, 2),
-        fmtCsvNum(cumBank, 2),
-        fmtCsvNum(peakBank, 2),
-        fmtCsvNum(dd, 2),
-        redStreak
-      ].map(esc).join(';'));
-    });
-
-    lines.push('');
-
-    lines.push('=== RESUMO POR SUBFAIXA ===');
-    lines.push([
-      'Subfaixa', 'Jogos', 'Greens', 'Reds', 'Winrate_%',
-      'Odd_Media', 'Odd_Breakeven', 'Lucro_Liquido_RS', 'ROI_%', 'Max_Reds_Seguidos', 'Drawdown_Max_RS'
-    ].map(esc).join(';'));
-
-    SUBFAIXAS.forEach(sf => {
-      const sub = baseMatches.filter(m => m.subfaixa === sf.id);
-      const st = computeMetrics(sub, stake, rule);
-      lines.push([
-        sf.label,
-        st.total,
-        st.greens,
-        st.reds,
-        fmtCsvNum(st.winrate, 2),
-        fmtCsvNum(st.avgOdd, 2),
-        fmtCsvNum(st.beOdd, 2),
-        fmtCsvNum(st.netProfit, 2),
-        fmtCsvNum(st.roi, 2),
-        st.maxRedStreak,
-        fmtCsvNum(st.maxDD, 2)
-      ].map(esc).join(';'));
-    });
-
-    const csvContent = '\uFEFF' + lines.join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const today = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `analise_over05ht_odds_evolucao_${today}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
-  // Event Listeners
-  ['stakeInput', 'monthSelect', 'leagueSelect', 'greenRuleSelect'].forEach(id => {
-    document.getElementById(id).addEventListener('change', renderAll);
-    if (id === 'stakeInput') document.getElementById(id).addEventListener('input', renderAll);
-  });
-
-  ['oddMinInput', 'oddMaxInput'].forEach(id => {
-    document.getElementById(id).addEventListener('input', renderAll);
-  });
-
-  document.querySelectorAll('#multiTabs .tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.mode;
-      const sf = btn.dataset.sf;
-      const presetMin = parseFloat(btn.dataset.presetMin);
-      const presetMax = parseFloat(btn.dataset.presetMax);
-
-      if (!isNaN(presetMin) && !isNaN(presetMax)) {
-        // Botões ⭐ de faixa exata: preenchem a faixa manual com o preset.
-        // Clicar de novo no preset ativo limpa o filtro (Todas as Odds).
-        const alreadyActive = isPresetActive(getCustomOddRange(), presetMin, presetMax);
-        selectedSubfaixas.clear();
-        document.getElementById('oddMinInput').value = alreadyActive ? '' : fmtOdd(presetMin);
-        document.getElementById('oddMaxInput').value = alreadyActive ? '' : fmtOdd(presetMax);
-        renderAll();
+    // =========================================================================
+    // EXPORTAR CSV COM PROMPT PARA I.A.
+    // =========================================================================
+    function exportSummaryCSV() {
+      if (!allParsedMatches.length) {
+        showToast('Nenhum dado carregado para exportar.', 'error');
         return;
       }
+      const stake = Math.max(1, parseNumberBR(document.getElementById('stakeInput').value) || 1000);
+      const rule = document.getElementById('ruleSelect').value;
+      const selectedLeague = document.getElementById('leagueFilter').value;
+      const selectedDate = document.getElementById('dateFilter').value;
 
-      document.getElementById('oddMinInput').value = '';
-      document.getElementById('oddMaxInput').value = '';
+      const baseFiltered = allParsedMatches.filter(m => {
+        if (selectedLeague !== 'ALL' && m.league !== selectedLeague) return false;
+        if (selectedDate !== 'ALL' && m.date !== selectedDate) return false;
+        return true;
+      });
 
-      if (mode === 'ALL') {
-        selectedSubfaixas.clear();
-      } else if (sf) {
-        if (selectedSubfaixas.has(sf)) {
-          selectedSubfaixas.delete(sf);
-        } else {
-          selectedSubfaixas.add(sf);
-        }
-      }
-      renderAll();
+      const lines = ['Metodo;Jogos;Greens;Reds;Winrate_%;Lucro_RS;ROI_%;Max_Reds_Seguidos;Maior_Drawdown_RS'];
+      let promptParts = [];
+
+      SCORE_TYPES.forEach(t => {
+        const r = getOddRangeForType(t);
+        const matches = baseFiltered.filter(m => m.htType === t && m.oddFt >= r.min - 0.0001 && m.oddFt <= r.max + 0.0001);
+        const st = computeChronologicalStats(matches, stake, rule);
+        lines.push(`${t};${st.games};${st.greens};${st.reds};${st.winrate.toFixed(2).replace('.', ',')};${st.profit.toFixed(2).replace('.', ',')};${st.roi.toFixed(2).replace('.', ',')};${st.maxRedStreak};${st.maxDrawdown.toFixed(2).replace('.', ',')}`);
+        promptParts.push(`${t} (${formatOddBR(r.min)}-${formatOddBR(r.max)}): ${st.games} jogos, ${st.greens}G/${st.reds}R (${st.winrate.toFixed(1)}%), Lucro ${formatCurrencyBR(st.profit)}, ROI ${st.roi.toFixed(2)}%, Max Reds Seguidos ${st.maxRedStreak}, Drawdown ${formatCurrencyBR(st.maxDrawdown)}`);
+      });
+
+      lines.push('');
+      lines.push(`PROMPT PARA IA: Analise estes resultados HT/FT (stake R$ ${stake}). Diga quais metodos estao em EV+, quais devo continuar, otimizar ou descontinuar e avalie o risco/drawdown. Resumo -> ${promptParts.join(' | ')}`);
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `analisador_odds_htft_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exportado com resumo e prompt para I.A.!', 'success');
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderOddTableSkeletons();
+      lucide.createIcons();
+      fetchFromSupabase(true);
     });
-  });
-
-  fetchSheetData();
-</script>
+  </script>
 </body>
 </html>
