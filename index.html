@@ -433,6 +433,106 @@
     }
     .alert-box.show { display: block; }
 
+    /* Modals */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 1000px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { font-size: 1.05rem; font-weight: 800; color: var(--text-primary); }
+    .modal-header p { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+    .modal-close {
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { background: var(--bg-card-hover); color: #fff; }
+    .modal-body {
+      padding: 0;
+      overflow: auto;
+      flex: 1;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .status-badge.green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .status-badge.red { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .day-row-clickable, .odd-row-clickable { cursor: pointer; }
+    .day-row-btn {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border-radius: 5px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      border: 1px solid rgba(96, 165, 250, 0.3);
+    }
+    .odd-row-btn {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border-radius: 5px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .method-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(96, 165, 250, 0.3);
+    }
+
     @media (max-width: 640px) {
       .charts-grid { grid-template-columns: 1fr; }
       body { padding: 12px; }
@@ -445,7 +545,7 @@
   <!-- Header -->
   <div class="header">
     <div class="brand">
-      <h1>DATANEMESIS • OVER 0.5 HT <span class="badge">Google Sheets</span></h1>
+      <h1>DATANEMESIS • OVER 0.5 HT <span class="badge">Supabase</span></h1>
       <p>Análise Diária, Mensal e por Subfaixa de Odds (Coluna K ≥ 1 gol HT • Coluna V Odd HT)</p>
     </div>
     <div class="sync-controls">
@@ -472,13 +572,13 @@
       <input type="number" id="stakeInput" value="1000" min="1" step="50" />
     </div>
     <div class="filter-group">
-      <label>Mês / Ano (Coluna C)</label>
+      <label>Mês / Ano</label>
       <select id="monthSelect">
         <option value="ALL">Todos os Meses</option>
       </select>
     </div>
     <div class="filter-group">
-      <label>Competição / Liga (Coluna B)</label>
+      <label>Competição / Liga</label>
       <select id="leagueSelect">
         <option value="ALL">Todas as Ligas</option>
       </select>
@@ -486,8 +586,8 @@
     <div class="filter-group">
       <label>Regra de Green HT</label>
       <select id="greenRuleSelect">
-        <option value="COL_K" selected>Coluna K (Total Gols HT ≥ 1)</option>
-        <option value="COL_O">Coluna O (Status GREEN)</option>
+        <option value="COL_K" selected>Total Gols HT ≥ 1</option>
+        <option value="COL_O">Status GREEN (Banco)</option>
       </select>
     </div>
   </div>
@@ -496,7 +596,7 @@
   <div class="odd-filter-panel">
     <div class="odd-panel-top">
       <span class="odd-panel-title">Seleção Múltipla de Subfaixas e Faixa Manual de Odds</span>
-      <span class="odd-panel-hint">Clique em várias subfaixas para somá-las (ex.: 1,31–1,40 + 1,41–1,50) ou digite uma faixa exata abaixo</span>
+      <span class="odd-panel-hint">Clique em várias subfaixas para somá-las ou clique em "Ver jogos" para abrir o modal por odd</span>
     </div>
 
     <div class="subfaixa-tabs" id="multiTabs">
@@ -575,7 +675,7 @@
   <div class="section">
     <div class="section-header">
       <h2>1. Desempenho por Subfaixa de Odds (Respeita Filtros de Mês e Liga)</h2>
-      <span>Clique em uma subfaixa para adicionar ou remover da seleção múltipla</span>
+      <span>Clique na linha para selecionar ou em "Ver jogos" para abrir o modal por odd</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -604,7 +704,7 @@
   <div class="section">
     <div class="section-header">
       <h2>2. Lucro Mensal — Geral e Aberto por Subfaixa de Odd</h2>
-      <span id="monthlySubtitle">Agrupado pela data da Coluna C (MM/DD/AAAA)</span>
+      <span id="monthlySubtitle">Agrupado por Mês / Ano</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -634,7 +734,7 @@
   <div class="section">
     <div class="section-header">
       <h2>3. Lucro Diário Detalhado</h2>
-      <span id="dailySubtitle">Mostrando todos os dias com entradas na seleção atual</span>
+      <span id="dailySubtitle">Clique em qualquer data (ex.: 18/12) para ver os jogos, Greens, Reds e lucro/perda</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -657,13 +757,66 @@
   </div>
 </div>
 
+<!-- Modal: Jogos do Dia Selecionado -->
+<div id="dayGamesModal" class="modal-overlay" onclick="if (event.target === this) closeDayGamesModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <h3 id="dayModalTitle">Jogos do Dia</h3>
+        <p id="dayModalSummary">0 jogos • 0 Greens • 0 Reds • Lucro: R$ 0,00</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeDayGamesModal()" title="Fechar">✕</button>
+    </div>
+    <div class="modal-body">
+      <table>
+        <thead>
+          <tr>
+            <th>Liga</th>
+            <th>Partida</th>
+            <th class="ctr">Gols HT</th>
+            <th class="ctr">Odd HT</th>
+            <th class="ctr">Resultado</th>
+            <th class="num">Lucro / Perda</th>
+          </tr>
+        </thead>
+        <tbody id="dayModalBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Jogos por Odd / Subfaixa Selecionada -->
+<div id="oddGamesModal" class="modal-overlay" onclick="if (event.target === this) closeOddGamesModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <h3 id="oddModalTitle">Jogos da Odd</h3>
+        <p id="oddModalSummary">0 jogos • 0 Greens • 0 Reds • Lucro: R$ 0,00</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeOddGamesModal()" title="Fechar">✕</button>
+    </div>
+    <div class="modal-body">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Liga</th>
+            <th>Partida</th>
+            <th class="ctr">Gols HT</th>
+            <th class="ctr">Odd HT</th>
+            <th class="ctr">Resultado</th>
+            <th class="num">Lucro / Perda</th>
+          </tr>
+        </thead>
+        <tbody id="oddModalBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <script>
-  const SHEET_ID = '1c91AIN8duPUsf3UC6Htupn3i25P-x-fRKe7_P8D8KME';
-  const GID = '109041993';
-  const MONTHS_PT = [
-    'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
-    'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
-  ];
+  const SUPABASE_URL = 'https://ffmshzkuwdziooyeizkf.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_-Honu7CbxSmv_G7IZ_ff3A_NxH5xQL6';
 
   const SUBFAIXAS = [
     { id: '1.01-1.20', label: '1,01 a 1,20', min: 1.01, max: 1.2099 },
@@ -677,6 +830,8 @@
   let selectedSubfaixas = new Set();
   let equityChartInstance = null;
   let dailyChartInstance = null;
+  let dayGamesMap = new Map();
+  let oddGamesMap = new Map();
 
   const fmtBRL = (v) => {
     const sign = v < -0.004 ? '-' : '';
@@ -715,53 +870,12 @@
     renderAll();
   }
 
-  function parseDateColC(cell) {
-    if (!cell) return null;
-    const raw = (cell.f || cell.v || '').toString().trim();
-
-    const gvizMatch = String(cell.v || '').match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})/);
-    if (gvizMatch) {
-      const year = parseInt(gvizMatch[1], 10);
-      const monthIdx = parseInt(gvizMatch[2], 10);
-      const day = parseInt(gvizMatch[3], 10);
-      return buildDateObj(year, monthIdx + 1, day);
-    }
-
-    const slashMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (slashMatch) {
-      const month = parseInt(slashMatch[1], 10);
-      const day = parseInt(slashMatch[2], 10);
-      const year = parseInt(slashMatch[3], 10);
-      return buildDateObj(year, month, day);
-    }
-
-    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (isoMatch) {
-      return buildDateObj(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10), parseInt(isoMatch[3], 10));
-    }
-    return null;
-  }
-
-  function buildDateObj(year, month, day) {
-    const mm = String(month).padStart(2, '0');
-    const dd = String(day).padStart(2, '0');
-    return {
-      isoDate: `${year}-${mm}-${dd}`,
-      brDate: `${dd}/${mm}/${year}`,
-      monthKey: `${year}-${mm}`,
-      monthLabel: `${MONTHS_PT[month - 1]} ${year}`
-    };
-  }
-
   function getSubfaixaId(odd) {
     for (const sf of SUBFAIXAS) {
       if (odd >= sf.min && odd <= sf.max) return sf.id;
     }
     return '1.51+';
   }
-
-  const SUPABASE_URL = 'https://ffmshzkuwdziooyeizkf.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_-Honu7CbxSmv_G7IZ_ff3A_NxH5xQL6';
 
   async function fetchSheetData() {
     const statusEl = document.getElementById('syncStatus');
@@ -828,42 +942,6 @@
       alertEl.textContent = 'Erro ao buscar dados do Supabase. Verifique a chave e a conexão.';
       alertEl.classList.add('show');
     }
-  }
-
-  function processGvizTable(table) {
-    const rows = table.rows || [];
-    const parsed = [];
-
-    for (let i = 0; i < rows.length; i++) {
-      const c = rows[i].c || [];
-      const liga = c[1] && c[1].v ? String(c[1].v).trim() : '';
-      const dateInfo = parseDateColC(c[2]);
-      const golsHT = c[10] ? parseNumber(c[10].v) : NaN;
-      const greenHTStr = c[14] && c[14].v ? String(c[14].v).trim().toUpperCase() : '';
-      const oddHT = c[21] ? parseNumber(c[21].v) : NaN;
-
-      if (!liga || !dateInfo || isNaN(golsHT) || isNaN(oddHT) || oddHT <= 1.0) continue;
-
-      parsed.push({
-        idx: i + 1,
-        liga,
-        isoDate: dateInfo.isoDate,
-        brDate: dateInfo.brDate,
-        monthKey: dateInfo.monthKey,
-        monthLabel: dateInfo.monthLabel,
-        casa: c[4] && c[4].v ? String(c[4].v).trim() : '',
-        visitante: c[5] && c[5].v ? String(c[5].v).trim() : '',
-        golsHT,
-        isGreenColK: golsHT >= 1,
-        isGreenColO: greenHTStr === 'GREEN',
-        oddHT,
-        subfaixa: getSubfaixaId(oddHT)
-      });
-    }
-
-    rawMatches = parsed;
-    populateDynamicFilters();
-    renderAll();
   }
 
   function populateDynamicFilters() {
@@ -1055,20 +1133,25 @@
     const tbody = document.getElementById('subfaixaTableBody');
     const tfoot = document.getElementById('subfaixaTableFoot');
     tbody.innerHTML = '';
+    oddGamesMap = new Map();
 
     SUBFAIXAS.forEach(sf => {
       const subset = baseFiltered.filter(m => m.subfaixa === sf.id);
       const st = computeMetrics(subset, stake, rule);
       const isSelected = !customRange.active && selectedSubfaixas.has(sf.id);
+      oddGamesMap.set(sf.id, { label: sf.label, matches: subset });
 
       const tr = document.createElement('tr');
-      tr.style.cursor = 'pointer';
+      tr.className = 'odd-row-clickable';
       if (isSelected) tr.style.background = 'rgba(59, 130, 246, 0.16)';
       tr.onclick = () => toggleSubfaixa(sf.id);
 
       const pnlClass = st.netProfit > 0 ? 'pos' : st.netProfit < 0 ? 'neg' : 'neu';
       tr.innerHTML = `
-        <td>${isSelected ? '☑ ' : '☐ '}<strong>${sf.label}</strong></td>
+        <td>
+          ${isSelected ? '☑ ' : '☐ '}<strong>${sf.label}</strong>
+          <button type="button" class="odd-row-btn" onclick="event.stopPropagation(); openOddGamesModal('${sf.id}')">Ver jogos</button>
+        </td>
         <td class="ctr">${st.total}</td>
         <td class="ctr pos">${st.greens}</td>
         <td class="ctr neg">${st.reds}</td>
@@ -1169,6 +1252,7 @@
       if (!dayMap.has(m.isoDate)) dayMap.set(m.isoDate, []);
       dayMap.get(m.isoDate).push(m);
     });
+    dayGamesMap = dayMap;
 
     const sortedDays = Array.from(dayMap.keys()).sort();
     let cumProfit = 0;
@@ -1187,6 +1271,7 @@
       equityPnls.push(Number(cumProfit.toFixed(2)));
 
       dailyRows.push({
+        isoDate: iso,
         brDate: games[0].brDate,
         ...st,
         cumProfit
@@ -1197,8 +1282,10 @@
       const dCls = row.netProfit > 0 ? 'pos' : row.netProfit < 0 ? 'neg' : 'neu';
       const cCls = row.cumProfit > 0 ? 'pos' : row.cumProfit < 0 ? 'neg' : 'neu';
       const tr = document.createElement('tr');
+      tr.className = 'day-row-clickable';
+      tr.onclick = () => openDayGamesModal(row.isoDate, row.brDate);
       tr.innerHTML = `
-        <td><strong>${row.brDate}</strong></td>
+        <td><strong>${row.brDate}</strong><span class="day-row-btn">Ver jogos</span></td>
         <td class="ctr">${row.total}</td>
         <td class="ctr pos">${row.greens}</td>
         <td class="ctr neg">${row.reds}</td>
@@ -1212,6 +1299,133 @@
     });
 
     updateCharts(labels, dailyPnls, equityPnls);
+  }
+
+  function openDayGamesModal(isoDate, brDate) {
+    const games = dayGamesMap.get(isoDate) || [];
+    const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
+    const rule = document.getElementById('greenRuleSelect').value;
+    const st = computeMetrics(games, stake, rule);
+
+    document.getElementById('dayModalTitle').textContent = `Jogos do Dia ${brDate}`;
+    document.getElementById('dayModalSummary').textContent =
+      `${st.total} jogos • ${st.greens} Greens • ${st.reds} Reds • Winrate: ${fmtPct(st.winrate)} • Resultado: ${fmtBRL(st.netProfit)}`;
+
+    const tbody = document.getElementById('dayModalBody');
+    tbody.innerHTML = '';
+
+    const bySubfaixa = new Map();
+    games.forEach(m => {
+      if (!bySubfaixa.has(m.subfaixa)) bySubfaixa.set(m.subfaixa, []);
+      bySubfaixa.get(m.subfaixa).push(m);
+    });
+
+    Array.from(bySubfaixa.keys()).sort().forEach(sfId => {
+      const groupGames = bySubfaixa.get(sfId);
+      const gSt = computeMetrics(groupGames, stake, rule);
+      const gCls = gSt.netProfit >= 0 ? 'pos' : 'neg';
+
+      const headerTr = document.createElement('tr');
+      headerTr.style.background = '#0f172a';
+      headerTr.innerHTML = `
+        <td colspan="5" style="padding: 8px 14px; font-weight: 800; color: #94a3b8; font-size: 0.78rem; text-transform: uppercase;">
+          <span class="method-pill">Subfaixa ${sfId.replace('.', ',')}</span>
+          <span style="margin-left: 8px;">${gSt.total} jogo(s) • ${gSt.greens}G / ${gSt.reds}R</span>
+        </td>
+        <td class="num ${gCls}" style="padding: 8px 14px; font-weight: 800; font-size: 0.82rem;">
+          ${fmtBRL(gSt.netProfit)}
+        </td>
+      `;
+      tbody.appendChild(headerTr);
+
+      groupGames.forEach(m => {
+        const win = isMatchGreen(m, rule);
+        const pnl = win ? (m.oddHT - 1) * stake : -stake;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${m.liga}</td>
+          <td><strong>${m.casa}</strong> x ${m.visitante}</td>
+          <td class="ctr">${m.golsHT}</td>
+          <td class="ctr"><strong>${fmtOdd(m.oddHT)}</strong></td>
+          <td class="ctr"><span class="status-badge ${win ? 'green' : 'red'}">${win ? 'GREEN' : 'RED'}</span></td>
+          <td class="num ${win ? 'pos' : 'neg'}"><strong>${fmtBRL(pnl)}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    });
+
+    document.getElementById('dayGamesModal').classList.add('show');
+  }
+
+  function closeDayGamesModal() {
+    document.getElementById('dayGamesModal').classList.remove('show');
+  }
+
+  function openOddGamesModal(sfId) {
+    const entry = oddGamesMap.get(sfId);
+    const games = entry ? entry.matches : [];
+    const label = entry ? entry.label : sfId;
+    const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
+    const rule = document.getElementById('greenRuleSelect').value;
+    const st = computeMetrics(games, stake, rule);
+
+    document.getElementById('oddModalTitle').textContent = `Jogos da Subfaixa ${label}`;
+    document.getElementById('oddModalSummary').textContent =
+      `${st.total} jogos • ${st.greens} Greens • ${st.reds} Reds • Winrate: ${fmtPct(st.winrate)} • Resultado: ${fmtBRL(st.netProfit)}`;
+
+    const tbody = document.getElementById('oddModalBody');
+    tbody.innerHTML = '';
+
+    if (games.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 20px; color: #94a3b8;">Nenhum jogo encontrado nesta subfaixa.</td></tr>`;
+    } else {
+      const byDate = new Map();
+      games.forEach(m => {
+        if (!byDate.has(m.isoDate)) byDate.set(m.isoDate, []);
+        byDate.get(m.isoDate).push(m);
+      });
+
+      Array.from(byDate.keys()).sort((a, b) => b.localeCompare(a)).forEach(iso => {
+        const dayGames = byDate.get(iso);
+        const dSt = computeMetrics(dayGames, stake, rule);
+        const dCls = dSt.netProfit >= 0 ? 'pos' : 'neg';
+
+        const headerTr = document.createElement('tr');
+        headerTr.style.background = '#0f172a';
+        headerTr.innerHTML = `
+          <td colspan="6" style="padding: 8px 14px; font-weight: 800; color: #94a3b8; font-size: 0.78rem;">
+            <span class="method-pill">${dayGames[0].brDate}</span>
+            <span style="margin-left: 8px;">${dSt.total} jogo(s) • ${dSt.greens}G / ${dSt.reds}R</span>
+          </td>
+          <td class="num ${dCls}" style="padding: 8px 14px; font-weight: 800; font-size: 0.82rem;">
+            ${fmtBRL(dSt.netProfit)}
+          </td>
+        `;
+        tbody.appendChild(headerTr);
+
+        dayGames.forEach(m => {
+          const win = isMatchGreen(m, rule);
+          const pnl = win ? (m.oddHT - 1) * stake : -stake;
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${m.brDate}</td>
+            <td>${m.liga}</td>
+            <td><strong>${m.casa}</strong> x ${m.visitante}</td>
+            <td class="ctr">${m.golsHT}</td>
+            <td class="ctr"><strong>${fmtOdd(m.oddHT)}</strong></td>
+            <td class="ctr"><span class="status-badge ${win ? 'green' : 'red'}">${win ? 'GREEN' : 'RED'}</span></td>
+            <td class="num ${win ? 'pos' : 'neg'}"><strong>${fmtBRL(pnl)}</strong></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    document.getElementById('oddGamesModal').classList.add('show');
+  }
+
+  function closeOddGamesModal() {
+    document.getElementById('oddGamesModal').classList.remove('show');
   }
 
   function updateCharts(labels, dailyPnls, equityPnls) {
@@ -1242,9 +1456,7 @@
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: {
-            callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) }
-          }
+          tooltip: { callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) } }
         },
         scales: {
           x: { ticks: { color: '#94a3b8', maxRotation: 45 }, grid: { color: 'rgba(30,41,59,0.5)' } },
@@ -1272,9 +1484,7 @@
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: {
-            callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) }
-          }
+          tooltip: { callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) } }
         },
         scales: {
           x: { ticks: { color: '#94a3b8', maxRotation: 45 }, grid: { display: false } },
@@ -1288,10 +1498,7 @@
   }
 
   function exportAnalysisSpreadsheet() {
-    if (!rawMatches.length) {
-      alert('Aguarde o carregamento dos dados da planilha antes de exportar.');
-      return;
-    }
+    if (!rawMatches.length) return;
     const stake = Math.max(1, parseNumber(document.getElementById('stakeInput').value) || 1000);
     const rule = document.getElementById('greenRuleSelect').value;
     const monthFilter = document.getElementById('monthSelect').value;
@@ -1307,87 +1514,6 @@
     const lines = [];
     const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
 
-    lines.push('=== ANALISE ODD POR ODD (OVER 0.5 HT) ===');
-    lines.push([
-      'Odd_HT', 'Subfaixa', 'Jogos', 'Greens', 'Reds', 'Winrate_%',
-      'Odd_Breakeven', 'Lucro_Liquido_RS', 'ROI_%', 'Lucro_Acumulado_Odd_RS'
-    ].map(esc).join(';'));
-
-    const oddMap = new Map();
-    baseMatches.forEach(m => {
-      const key = m.oddHT.toFixed(2);
-      if (!oddMap.has(key)) oddMap.set(key, []);
-      oddMap.get(key).push(m);
-    });
-
-    const sortedOdds = Array.from(oddMap.keys()).sort((a, b) => parseFloat(a) - parseFloat(b));
-    let cumOddProfit = 0;
-    sortedOdds.forEach(oddKey => {
-      const games = oddMap.get(oddKey);
-      const oddNum = parseFloat(oddKey);
-      const st = computeMetrics(games, stake, rule);
-      cumOddProfit += st.netProfit;
-      lines.push([
-        fmtCsvNum(oddNum, 2),
-        getSubfaixaId(oddNum),
-        st.total,
-        st.greens,
-        st.reds,
-        fmtCsvNum(st.winrate, 2),
-        fmtCsvNum(st.beOdd, 2),
-        fmtCsvNum(st.netProfit, 2),
-        fmtCsvNum(st.roi, 2),
-        fmtCsvNum(cumOddProfit, 2)
-      ].map(esc).join(';'));
-    });
-
-    lines.push('');
-
-    const activeMatches = baseMatches.filter(m => matchOddFilters(m, customRange));
-    lines.push('=== EVOLUCAO JOGO A JOGO (FILTRO ATIVO) ===');
-    lines.push([
-      'Seq', 'Data_BR', 'Mes_Ano', 'Liga', 'Casa', 'Visitante',
-      'Total_Gols_HT', 'Odd_HT', 'Subfaixa', 'Resultado_HT',
-      'Lucro_Entrada_RS', 'Banca_Acumulada_RS', 'Pico_RS', 'Drawdown_RS', 'Reds_Seguidos'
-    ].map(esc).join(';'));
-
-    let cumBank = 0;
-    let peakBank = 0;
-    let redStreak = 0;
-
-    activeMatches.forEach((m, index) => {
-      const win = isMatchGreen(m, rule);
-      const pnl = win ? (m.oddHT - 1) * stake : -stake;
-      if (win) {
-        redStreak = 0;
-      } else {
-        redStreak++;
-      }
-      cumBank += pnl;
-      if (cumBank > peakBank) peakBank = cumBank;
-      const dd = cumBank - peakBank;
-
-      lines.push([
-        index + 1,
-        m.brDate,
-        m.monthLabel,
-        m.liga,
-        m.casa,
-        m.visitante,
-        fmtCsvNum(m.golsHT, 0),
-        fmtCsvNum(m.oddHT, 2),
-        m.subfaixa,
-        win ? 'GREEN' : 'RED',
-        fmtCsvNum(pnl, 2),
-        fmtCsvNum(cumBank, 2),
-        fmtCsvNum(peakBank, 2),
-        fmtCsvNum(dd, 2),
-        redStreak
-      ].map(esc).join(';'));
-    });
-
-    lines.push('');
-
     lines.push('=== RESUMO POR SUBFAIXA ===');
     lines.push([
       'Subfaixa', 'Jogos', 'Greens', 'Reds', 'Winrate_%',
@@ -1398,17 +1524,9 @@
       const sub = baseMatches.filter(m => m.subfaixa === sf.id);
       const st = computeMetrics(sub, stake, rule);
       lines.push([
-        sf.label,
-        st.total,
-        st.greens,
-        st.reds,
-        fmtCsvNum(st.winrate, 2),
-        fmtCsvNum(st.avgOdd, 2),
-        fmtCsvNum(st.beOdd, 2),
-        fmtCsvNum(st.netProfit, 2),
-        fmtCsvNum(st.roi, 2),
-        st.maxRedStreak,
-        fmtCsvNum(st.maxDD, 2)
+        sf.label, st.total, st.greens, st.reds,
+        fmtCsvNum(st.winrate, 2), fmtCsvNum(st.avgOdd, 2), fmtCsvNum(st.beOdd, 2),
+        fmtCsvNum(st.netProfit, 2), fmtCsvNum(st.roi, 2), st.maxRedStreak, fmtCsvNum(st.maxDD, 2)
       ].map(esc).join(';'));
     });
 
@@ -1416,16 +1534,14 @@
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const today = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `analise_over05ht_odds_evolucao_${today}.csv`;
+    a.download = `analise_over05ht_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
 
-  // Event Listeners
   ['stakeInput', 'monthSelect', 'leagueSelect', 'greenRuleSelect'].forEach(id => {
     document.getElementById(id).addEventListener('change', renderAll);
     if (id === 'stakeInput') document.getElementById(id).addEventListener('input', renderAll);
@@ -1443,8 +1559,6 @@
       const presetMax = parseFloat(btn.dataset.presetMax);
 
       if (!isNaN(presetMin) && !isNaN(presetMax)) {
-        // Botões ⭐ de faixa exata: preenchem a faixa manual com o preset.
-        // Clicar de novo no preset ativo limpa o filtro (Todas as Odds).
         const alreadyActive = isPresetActive(getCustomOddRange(), presetMin, presetMax);
         selectedSubfaixas.clear();
         document.getElementById('oddMinInput').value = alreadyActive ? '' : fmtOdd(presetMin);
@@ -1459,11 +1573,8 @@
       if (mode === 'ALL') {
         selectedSubfaixas.clear();
       } else if (sf) {
-        if (selectedSubfaixas.has(sf)) {
-          selectedSubfaixas.delete(sf);
-        } else {
-          selectedSubfaixas.add(sf);
-        }
+        if (selectedSubfaixas.has(sf)) selectedSubfaixas.delete(sf);
+        else selectedSubfaixas.add(sf);
       }
       renderAll();
     });
